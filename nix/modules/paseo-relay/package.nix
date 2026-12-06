@@ -6,8 +6,7 @@
   fetchFromGitHub,
 }:
 let
-  beamPackages = beam.packages.erlang_29;
-  elixir = beamPackages.elixir_1_20;
+  beamPackages = beam.packages.erlang_29.overrideScope (_: prev: { elixir = prev.elixir_1_20; });
   pname = "paseo-relay";
   version = "0.1.0-unstable-2026-11-25";
   src = fetchFromGitHub {
@@ -22,11 +21,10 @@ beamPackages.mixRelease {
     pname
     version
     src
-    elixir
     ;
   mixFodDeps = beamPackages.fetchMixDeps {
     pname = "${pname}-deps";
-    inherit version src elixir;
+    inherit version src;
     hash = "sha256-0NBgnkUrIIer1bpoAjQFB7B7hJV3mctgavcmbYaIMbs=";
   };
   meta = {
