@@ -13,11 +13,7 @@ let
   home = "/home/paseo";
   # The default of the daemon: only the CLI in the pod connects here, everyone else comes through the relay
   listen = "127.0.0.1:6767";
-  # Built on the nixpkgs of the machine, so the hash of the npm deps is the one fetchNpmDeps of this nixpkgs makes,
-  # which differs from upstream's nix/npm-deps.hash. Bump it with the input
-  paseo = pkgs.callPackage "${inputs.paseo}/nix/package.nix" {
-    npmDepsHash = "sha256-m0ZCp6m2nqQfJt/W5F/YnnVK2NzWlI1cpDmLF2unjHA=";
-  };
+  paseo = import ./package.nix { inherit inputs pkgs; };
   # Node's os.userInfo() and the shells of the agents look the user up by UID
   passwd = pkgs.runCommand "paseo-passwd" { } ''
     mkdir -p $out/etc
@@ -72,6 +68,8 @@ let
   };
   # The relay of the paseo-relay module, when the configuration has it
   relay = config.homelab.paseo-relay or { };
+  # The web app of the paseo-web module, likewise
+  web = config.homelab.paseo-web or { };
   passwordSecret = "paseo-secrets";
   # A Secret of its own: setup-secrets applies each destination as the whole Secret, so a second destination writing
   # another field into paseo-secrets would remove the password
@@ -111,6 +109,18 @@ in
       description = "Size of the volume with the home directory of the daemon: the state of Paseo (`~/.paseo`) and of Claude Code (`~/.claude`), and the checkouts of the agents.";
       type = lib.types.str;
       default = "5Gi";
+    };
+    appBaseUrl = lib.mkOption {
+      description = ''
+        URL of the Paseo web app the pairing links of the daemon open (`<appBaseUrl>/#offer=...`). Null leaves it to
+        Paseo: `app.baseUrl` of `~/.paseo/config.json`, else `https://app.paseo.sh`.
+      '';
+      type = lib.types.nullOr lib.types.str;
+      default = if web.enable or false then "https://${web.hostname}" else null;
+      defaultText = lib.literalExpression ''
+        if config.homelab.paseo-web.enable then "https://''${config.homelab.paseo-web.hostname}" else null
+      '';
+      example = "https://paseo.example.org";
     };
     relay = {
       endpoint = lib.mkOption {
@@ -218,6 +228,7 @@ in
               cfg.relay.publicEndpoint != null
             ) cfg.relay.publicEndpoint;
             PASEO_RELAY_PUBLIC_USE_TLS.value = lib.boolToString cfg.relay.publicUseTls;
+            PASEO_APP_BASE_URL.value = lib.mkIf (cfg.appBaseUrl != null) cfg.appBaseUrl;
           };
           startupProbe = listening // {
             periodSeconds = 5;

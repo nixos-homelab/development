@@ -84,6 +84,7 @@
             homepage = importApply ./nix/modules/homepage { inherit self inputs; };
             paseo-relay = importApply ./nix/modules/paseo-relay { inherit self inputs; };
             paseo = importApply ./nix/modules/paseo { inherit self inputs; };
+            paseo-web = importApply ./nix/modules/paseo-web { inherit self inputs; };
           };
         };
         perSystem =
@@ -101,6 +102,7 @@
                   homepage.enable = true;
                   paseo-relay.enable = true;
                   paseo.enable = true;
+                  paseo-web.enable = true;
                 };
               }
             ];
@@ -177,6 +179,10 @@
                   homepage = [ "homelab.homepage.sections" ];
                   paseo-relay = [ "homelab.paseo-relay" ];
                   paseo = [ "homelab.paseo" ];
+                  paseo-web = [
+                    "homelab.paseo-web"
+                    "homelab.homepage.integrations.paseo-web"
+                  ];
                 };
               };
               manual-docs = inputs.docs.lib.mkdocs.manual {
