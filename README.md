@@ -72,6 +72,16 @@ For the full list of module options, see [the documentation](https://nixos-homel
   kubectl -n paseo rollout restart deployment/paseo
   ```
 
+  `environmentSecrets` hands other secrets of `setup-secrets` to the
+  daemon and its agents as environment variables, by variable name and
+  source. They go into the Secret `paseo-env`, and a change restarts the
+  daemon. The Ghostfolio token of the `ghostfolio` module of
+  homelab-finance, for example:
+
+  ```nix
+  homelab.paseo.environmentSecrets.GHOSTFOLIO_TOKEN = "GHOSTFOLIO_TOKEN";
+  ```
+
   Pair a client with the link `kubectl -n paseo exec deploy/paseo --
   paseo daemon pair` prints. `claude-code` is unfree: allow it in
   `nixpkgs.config.allowUnfreePredicate`.

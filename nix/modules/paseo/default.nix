@@ -76,6 +76,8 @@ let
   # A Secret of its own: setup-secrets applies each destination as the whole Secret, so a second destination writing
   # another field into paseo-secrets would remove the password
   claudeSecret = "paseo-claude";
+  # And one for the environmentSecrets, for the same reason
+  envSecret = "paseo-env";
   # No port reaches the daemon from outside the pod, so the probes connect from inside it
   listening.exec.command = [
     "bash"
@@ -115,6 +117,18 @@ in
       type = lib.types.str;
       default = "paseo";
       example = "nas";
+    };
+    environmentSecrets = lib.mkOption {
+      description = ''
+        Environment variables of the daemon, which its agents inherit, by name: the `setup-secrets` source each value
+        comes from. The source must exist in the configuration (`setup-secrets.sources`), from this module or another.
+        setup-secrets writes them into the Secret `paseo-env` and restarts the daemon when they change.
+      '';
+      type = lib.types.attrsOf lib.types.str;
+      default = { };
+      example = {
+        GHOSTFOLIO_TOKEN = "GHOSTFOLIO_TOKEN";
+      };
     };
     storage = lib.mkOption {
       description = "Size of the volume with the home directory of the daemon: the state of Paseo (`~/.paseo`) and of Claude Code (`~/.claude`), and the checkouts of the agents.";
@@ -213,7 +227,17 @@ in
           # The pod starts without the token and reads it only at start
           restart = [ "deployment/paseo" ];
         })
-      ];
+      ]
+      ++ lib.optional (cfg.environmentSecrets != { }) (
+        hllib.setup-secrets.kubeSecretDestination pkgs {
+          logPrefix = "Paseo (${lib.concatStringsSep ", " (lib.attrNames cfg.environmentSecrets)})";
+          namespace = "paseo";
+          name = envSecret;
+          data = cfg.environmentSecrets;
+          # Environment variables are read only at start
+          restart = [ "deployment/paseo" ];
+        }
+      );
     };
     homelab.kubernetes.submodules.instances.paseo = {
       submodule = "workload";
@@ -227,7 +251,14 @@ in
         container = {
           image = "${image.buildArgs.name}:${image.imageTag}";
           imagePullPolicy = "Never";
-          env = {
+          env = lib.mapAttrs (name: _: {
+            valueFrom.secretKeyRef = {
+              name = envSecret;
+              key = name;
+              optional = true;
+            };
+          }) cfg.environmentSecrets
+          // {
             PASEO_PASSWORD.valueFrom.secretKeyRef = {
               name = passwordSecret;
               key = "PASSWORD";
