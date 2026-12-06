@@ -77,6 +77,7 @@
           nixosModules = {
             forgejo = importApply ./nix/modules/forgejo { inherit self inputs; };
             homepage = importApply ./nix/modules/homepage { inherit self inputs; };
+            paseo-relay = importApply ./nix/modules/paseo-relay { inherit self inputs; };
           };
         };
         perSystem =
@@ -100,6 +101,7 @@
                     postgresql.enable = true;
                     forgejo.enable = true;
                     homepage.enable = true;
+                    paseo-relay.enable = true;
                   };
                 }
               ];
@@ -116,6 +118,7 @@
                     "homelab.homepage.integrations.forgejo"
                   ];
                   homepage = [ "homelab.homepage.sections" ];
+                  paseo-relay = [ "homelab.paseo-relay" ];
                 };
               };
               manual-docs = inputs.docs.lib.mkdocs.manual {

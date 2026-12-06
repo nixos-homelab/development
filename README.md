@@ -29,3 +29,10 @@ For the full list of module options, see [the documentation](https://nixos-homel
   port 22 to Forgejo's built-in SSH server. An admin user is created at
   start, with a password `setup-secrets` generates into the Secret
   `forgejo-secrets` (`ADMIN_PASSWORD`).
+- **paseo-relay**: the [Paseo relay](https://github.com/getpaseo/paseo-relay),
+  built from a pinned commit, as one node. No Gateway: only pods labeled
+  `cluster.local/paseo-relay-egress: allow` reach it, client VPN groups
+  through their `allowEgress`. Besides the Service `paseo-relay` it has the
+  LoadBalancer Service `paseo-relay-external`, which external-dns publishes
+  as `paseo-relay.<domain>` (`hostname`), for clients that route only the
+  loadbalancer pool. Plain WebSocket on port 4000: Paseo encrypts end to end.
