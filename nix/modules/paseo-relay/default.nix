@@ -28,11 +28,11 @@ let
       "start"
     ];
   };
-  # The relay listens on IPv4 only (PASEO_RELAY_HOST=0.0.0.0): an IPv6 address of a Service would lead nowhere
-  ipv4Only = {
-    ipFamilies = [ "IPv4" ];
-    ipFamilyPolicy = "SingleStack";
-  };
+  # The relay listens on both families (PASEO_RELAY_HOST=::), so the Services take those of the cluster
+  ipFamilies = {
+    ipFamilies = lib.optional ccfg.enableIPv4 "IPv4" ++ lib.optional ccfg.enableIPv6 "IPv6";
+  }
+  // lib.optionalAttrs (ccfg.enableIPv4 && ccfg.enableIPv6) { ipFamilyPolicy = "PreferDualStack"; };
 in
 {
   options.homelab.paseo-relay = {
@@ -64,12 +64,6 @@ in
     inputs.homelab-shared.nixosModules.workloads
   ];
   config = lib.mkIf cfg.enable {
-    assertions = [
-      {
-        assertion = ccfg.enableIPv4;
-        message = "The Paseo relay listens on IPv4 only. Enable with `homelab.cluster.enableIPv4 = true`";
-      }
-    ];
     homelab.cluster.images = [ image ];
     # No Gateway and no worldPorts: only pods labeled `cluster.local/paseo-relay-egress: allow` reach the relay, through
     # either Service
@@ -80,7 +74,7 @@ in
         container = {
           image = "${image.buildArgs.name}:${image.imageTag}";
           imagePullPolicy = "Never";
-          env.PASEO_RELAY_HOST.value = "0.0.0.0";
+          env.PASEO_RELAY_HOST.value = "::";
           env.PASEO_RELAY_PORT.value = toString port;
           livenessProbe.httpGet = {
             path = "/health";
@@ -96,7 +90,7 @@ in
       };
       config.kubernetes.resources = {
         deployments.paseo-relay.spec.template.spec.volumes.tmp.emptyDir = { };
-        services.paseo-relay.spec = ipv4Only;
+        services.paseo-relay.spec = ipFamilies;
         # Clients on the client VPN route the addresses of the default loadbalancer pool, not those of Services.
         # Plain WebSocket: Paseo encrypts end to end
         services.paseo-relay-external = {
@@ -109,7 +103,7 @@ in
               "lbipam.cilium.io/ips" = lib.join "," cfg.reservedIPs;
             };
           };
-          spec = ipv4Only // {
+          spec = ipFamilies // {
             type = "LoadBalancer";
             selector = labels;
             ports.relay = {
