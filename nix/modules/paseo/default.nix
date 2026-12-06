@@ -1,0 +1,187 @@
+{ inputs, ... }:
+{
+  lib,
+  pkgs,
+  config,
+  ...
+}:
+let
+  ccfg = config.homelab.cluster;
+  cfg = config.homelab.paseo;
+  hllib = inputs.homelab-shared.lib;
+  inherit (config.homelab.workloads.securityContext) runAsUser runAsGroup;
+  home = "/home/paseo";
+  # The default of the daemon: only the CLI in the pod connects here, everyone else comes through the relay
+  listen = "127.0.0.1:6767";
+  # Built on the nixpkgs of the machine, so the hash of the npm deps is the one fetchNpmDeps of this nixpkgs makes,
+  # which differs from upstream's nix/npm-deps.hash. Bump it with the input
+  paseo = pkgs.callPackage "${inputs.paseo}/nix/package.nix" {
+    npmDepsHash = "sha256-m0ZCp6m2nqQfJt/W5F/YnnVK2NzWlI1cpDmLF2unjHA=";
+  };
+  # Node's os.userInfo() and the shells of the agents look the user up by UID
+  passwd = pkgs.runCommand "paseo-passwd" { } ''
+    mkdir -p $out/etc
+    echo 'paseo:x:${toString runAsUser}:${toString runAsGroup}::${home}:/bin/bash' >$out/etc/passwd
+    echo 'paseo:x:${toString runAsGroup}:' >$out/etc/group
+  '';
+  image = pkgs.dockerTools.buildImage {
+    name = "cluster.local/paseo";
+    copyToRoot = [
+      pkgs.dockerTools.usrBinEnv
+      pkgs.bashInteractive
+      pkgs.coreutils
+      pkgs.git
+      pkgs.cacert
+      cfg.package
+      cfg.claudePackage
+      passwd
+    ]
+    ++ lib.optionals cfg.debug ccfg.debugTools;
+    config.Env = [
+      "PATH=/bin:/usr/bin"
+      "USER=paseo"
+      "HOME=${home}"
+      # Here too, so `paseo` in `kubectl exec` finds the daemon
+      "PASEO_HOME=${home}/.paseo"
+      "PASEO_LISTEN=${listen}"
+      "SSL_CERT_FILE=/etc/ssl/certs/ca-bundle.crt"
+    ];
+    config.WorkingDir = home;
+    config.Entrypoint = [
+      (lib.getExe cfg.package)
+      "daemon"
+      "run"
+    ];
+  };
+  passwordSecret = "paseo-secrets";
+  # A Secret of its own: setup-secrets applies each destination as the whole Secret, so a second destination writing
+  # another field into paseo-secrets would remove the password
+  claudeSecret = "paseo-claude";
+  # No port reaches the daemon from outside the pod, so the probes connect from inside it
+  listening.exec.command = [
+    "bash"
+    "-c"
+    "exec 3<>/dev/tcp/${lib.replaceStrings [ ":" ] [ "/" ] listen}"
+  ];
+in
+{
+  options.homelab.paseo = {
+    enable = lib.mkEnableOption "a headless Paseo daemon for scheduled Claude Code agents";
+    debug = lib.mkEnableOption "debug mode";
+    package = lib.mkOption {
+      description = "Paseo, the daemon and the CLI. The pod runs `paseo daemon run`.";
+      type = lib.types.package;
+      default = paseo;
+      defaultText = lib.literalMD "Paseo 0.19.2, built from the `paseo` flake input";
+    };
+    claudePackage = lib.mkPackageOption pkgs "claude-code" {
+      extraDescription = "The `claude` CLI the daemon launches Claude agents with. Unfree: allow it with `nixpkgs.config.allowUnfreePredicate`.";
+    };
+    storage = lib.mkOption {
+      description = "Size of the volume with the home directory of the daemon: the state of Paseo (`~/.paseo`) and of Claude Code (`~/.claude`), and the checkouts of the agents.";
+      type = lib.types.str;
+      default = "5Gi";
+    };
+    relay = {
+      endpoint = lib.mkOption {
+        description = "`host:port` of the relay the daemon connects to.";
+        type = lib.types.str;
+        default = "paseo-relay.paseo-relay:4000";
+      };
+      useTls = lib.mkOption {
+        description = "Whether the daemon connects to `endpoint` over TLS.";
+        type = lib.types.bool;
+        default = false;
+      };
+      publicEndpoint = lib.mkOption {
+        description = "`host:port` of the relay as clients reach it, put in the pairing links of the daemon.";
+        type = lib.types.str;
+        example = "192.0.2.10:4000";
+      };
+      publicUseTls = lib.mkOption {
+        description = "Whether clients connect to `publicEndpoint` over TLS.";
+        type = lib.types.bool;
+        default = cfg.relay.useTls;
+        defaultText = lib.literalExpression "config.homelab.paseo.relay.useTls";
+      };
+    };
+  };
+  imports = [ inputs.setup-secrets.nixosModules.default ];
+  config = lib.mkIf cfg.enable {
+    homelab.cluster.images = [ image ];
+    setup-secrets = {
+      sources.PASEO_PASSWORD = hllib.setup-secrets.kubeSecretSource pkgs {
+        description = "Paseo daemon password";
+        namespace = "paseo";
+        name = passwordSecret;
+        field = "PASSWORD";
+        generate = "head -c 1024 /dev/urandom | tr -dc A-Za-z0-9 | head -c 64";
+      };
+      sources.PASEO_CLAUDE_CODE_OAUTH_TOKEN = hllib.setup-secrets.kubeSecretSource pkgs {
+        description = "Claude Code token of the Paseo daemon (`claude setup-token`)";
+        namespace = "paseo";
+        name = claudeSecret;
+        field = "CLAUDE_CODE_OAUTH_TOKEN";
+        # Typed in on a real machine
+        test = "echo test-claude-token";
+      };
+      destinations = [
+        (hllib.setup-secrets.kubeSecretDestination pkgs {
+          logPrefix = "Paseo (PASSWORD)";
+          namespace = "paseo";
+          name = passwordSecret;
+          data.PASSWORD = "PASEO_PASSWORD";
+        })
+        (hllib.setup-secrets.kubeSecretDestination pkgs {
+          logPrefix = "Paseo (CLAUDE_CODE_OAUTH_TOKEN)";
+          namespace = "paseo";
+          name = claudeSecret;
+          data.CLAUDE_CODE_OAUTH_TOKEN = "PASEO_CLAUDE_CODE_OAUTH_TOKEN";
+          # The pod starts without the token and reads it only at start
+          restart = [ "deployment/paseo" ];
+        })
+      ];
+    };
+    homelab.kubernetes.submodules.instances.paseo = {
+      submodule = "workload";
+      args = {
+        # The relay, and the Anthropic API for the agents
+        allowEgress = [
+          "paseo-relay"
+          "internet"
+        ];
+        dataPath = home;
+        container = {
+          image = "${image.buildArgs.name}:${image.imageTag}";
+          imagePullPolicy = "Never";
+          env = {
+            PASEO_PASSWORD.valueFrom.secretKeyRef = {
+              name = passwordSecret;
+              key = "PASSWORD";
+            };
+            CLAUDE_CODE_OAUTH_TOKEN.valueFrom.secretKeyRef = {
+              name = claudeSecret;
+              key = "CLAUDE_CODE_OAUTH_TOKEN";
+              optional = true;
+            };
+            PASEO_RELAY_ENABLED.value = "true";
+            PASEO_RELAY_ENDPOINT.value = cfg.relay.endpoint;
+            PASEO_RELAY_USE_TLS.value = lib.boolToString cfg.relay.useTls;
+            PASEO_RELAY_PUBLIC_ENDPOINT.value = cfg.relay.publicEndpoint;
+            PASEO_RELAY_PUBLIC_USE_TLS.value = lib.boolToString cfg.relay.publicUseTls;
+          };
+          startupProbe = listening // {
+            periodSeconds = 5;
+            failureThreshold = 60;
+          };
+          livenessProbe = listening;
+          volumeMounts."/tmp".name = "tmp";
+        };
+      };
+      config.kubernetes.resources = {
+        persistentVolumeClaims.paseo.spec.resources.requests.storage = lib.mkForce cfg.storage;
+        deployments.paseo.spec.template.spec.volumes.tmp.emptyDir = { };
+      };
+    };
+  };
+}

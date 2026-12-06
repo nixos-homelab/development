@@ -36,3 +36,28 @@ For the full list of module options, see [the documentation](https://nixos-homel
   LoadBalancer Service `paseo-relay-external`, which external-dns publishes
   as `paseo-relay.<domain>` (`hostname`), for clients that route only the
   loadbalancer pool. Plain WebSocket on port 4000: Paseo encrypts end to end.
+- **paseo**: a headless [Paseo](https://paseo.sh) daemon for scheduled
+  Claude Code agents, with the `claude` CLI in its image and its home
+  directory (`~/.paseo`, `~/.claude`) on a volume. It has no ingress:
+  clients reach it only through a Paseo relay, by default the Service
+  `paseo-relay` in the namespace `paseo-relay`. Set
+  `homelab.paseo.relay.publicEndpoint` to the address clients reach the
+  relay at, which goes into the pairing links. Its pods may reach the
+  relay and the internet, for the Anthropic API.
+
+  `setup-secrets` generates the daemon password into the Secret
+  `paseo-secrets` (`PASSWORD`). The Claude token is typed in: create one
+  with `claude setup-token`, then edit `PASEO_CLAUDE_CODE_OAUTH_TOKEN` in
+  `sudo setup-secrets` (it writes the Secret `paseo-claude` and restarts
+  the daemon), or create the Secret yourself:
+
+  ```sh
+  read -rsp 'Token: ' token
+  printf %s "$token" | kubectl -n paseo create secret generic paseo-claude \
+    --from-file=CLAUDE_CODE_OAUTH_TOKEN=/dev/stdin
+  kubectl -n paseo rollout restart deployment/paseo
+  ```
+
+  Pair a client with the link `kubectl -n paseo exec deploy/paseo --
+  paseo daemon pair` prints. `claude-code` is unfree: allow it in
+  `nixpkgs.config.allowUnfreePredicate`.

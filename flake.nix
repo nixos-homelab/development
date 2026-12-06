@@ -43,6 +43,11 @@
       inputs.homelab-storage.follows = "homelab-storage";
       inputs.docs.follows = "docs";
     };
+    # The daemon and CLI of the paseo module, at the version of the desktop app it pairs with
+    paseo = {
+      url = "github:getpaseo/paseo/v0.19.2";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     docs = {
       url = "github:andsens/nix-docs";
       inputs.systems.follows = "systems";
@@ -78,6 +83,7 @@
             forgejo = importApply ./nix/modules/forgejo { inherit self inputs; };
             homepage = importApply ./nix/modules/homepage { inherit self inputs; };
             paseo-relay = importApply ./nix/modules/paseo-relay { inherit self inputs; };
+            paseo = importApply ./nix/modules/paseo { inherit self inputs; };
           };
         };
         perSystem =
@@ -97,11 +103,16 @@
               inherit pkgs;
               modules = lib.attrValues self.nixosModules ++ [
                 {
+                  nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "claude-code";
                   homelab = {
                     postgresql.enable = true;
                     forgejo.enable = true;
                     homepage.enable = true;
                     paseo-relay.enable = true;
+                    paseo = {
+                      enable = true;
+                      relay.publicEndpoint = "192.0.2.10:4000";
+                    };
                   };
                 }
               ];
@@ -119,6 +130,7 @@
                   ];
                   homepage = [ "homelab.homepage.sections" ];
                   paseo-relay = [ "homelab.paseo-relay" ];
+                  paseo = [ "homelab.paseo" ];
                 };
               };
               manual-docs = inputs.docs.lib.mkdocs.manual {

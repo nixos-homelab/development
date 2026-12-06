@@ -432,6 +432,27 @@
         "type": "github"
       }
     },
+    "paseo": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796480268,
+        "narHash": "sha256-3Ep7S/r+JzB9VZveR+wGPBNTTdaEsKMzfzGOKC1lG7w=",
+        "owner": "getpaseo",
+        "repo": "paseo",
+        "rev": "47f784aaa0b0fdb2fb3572d6c86b2c0727f2dbf9",
+        "type": "github"
+      },
+      "original": {
+        "owner": "getpaseo",
+        "ref": "v0.19.2",
+        "repo": "paseo",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "docs": "docs",
@@ -441,6 +462,7 @@
         "homelab-storage": "homelab-storage",
         "kube-generators": "kube-generators_2",
         "nixpkgs": "nixpkgs",
+        "paseo": "paseo",
         "setup-secrets": "setup-secrets",
         "systems": "systems"
       }
