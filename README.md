@@ -44,7 +44,9 @@ For the full list of module options, see [the documentation](https://nixos-homel
   `homelab.paseo.relay.publicEndpoint`, the address clients reach the
   relay at: the `hostname` of `paseo-relay` on port 4000 when that module
   is enabled, to set otherwise. Its pods may reach the relay and the
-  internet, for the Anthropic API.
+  internet, for the Anthropic API. Dictation is off
+  (`PASEO_DICTATION_ENABLED=false`), so the daemon downloads no
+  speech-to-text model.
 
   `setup-secrets` generates the daemon password into the Secret
   `paseo-secrets` (`PASSWORD`). The Claude token is typed in: create one

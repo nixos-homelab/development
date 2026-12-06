@@ -183,6 +183,9 @@ in
               key = "CLAUDE_CODE_OAUTH_TOKEN";
               optional = true;
             };
+            # Dictation is on by default and downloads a local speech-to-text model (461 MB in 0.19.2) at start, for
+            # voice input this daemon never gets
+            PASEO_DICTATION_ENABLED.value = "false";
             PASEO_RELAY_ENABLED.value = "true";
             PASEO_RELAY_ENDPOINT.value = cfg.relay.endpoint;
             PASEO_RELAY_USE_TLS.value = lib.boolToString cfg.relay.useTls;
