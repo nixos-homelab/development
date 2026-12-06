@@ -24,6 +24,26 @@ let
     echo 'paseo:x:${toString runAsUser}:${toString runAsGroup}::${home}:/bin/bash' >$out/etc/passwd
     echo 'paseo:x:${toString runAsGroup}:' >$out/etc/group
   '';
+  settingsFile = (pkgs.formats.json { }).generate "paseo-settings.json" cfg.settings;
+  # The settings into config.json, over what the daemon wrote there, before it starts. Without settings it leaves the
+  # file alone, so the daemon writes its defaults into a new one. With settings a new file holds them alone: of the
+  # defaults the daemon writes, only the CORS origin https://app.paseo.sh has no fallback in its code, and it matters
+  # only to browsers that reach the listen address, which is 127.0.0.1 in the pod
+  start = pkgs.writeShellScriptBin "paseo-start" ''
+    set -euo pipefail
+    ${lib.optionalString (cfg.settings != { }) ''
+      config="$PASEO_HOME/config.json"
+      umask 077
+      ${pkgs.coreutils}/bin/mkdir -p "$PASEO_HOME"
+      if [ -e "$config" ]; then
+        ${lib.getExe pkgs.jq} --slurpfile settings ${settingsFile} '. * $settings[0]' "$config" >"$config.tmp"
+      else
+        ${lib.getExe pkgs.jq} . ${settingsFile} >"$config.tmp"
+      fi
+      ${pkgs.coreutils}/bin/mv "$config.tmp" "$config"
+    ''}
+    exec ${lib.getExe cfg.package} daemon run
+  '';
   image = pkgs.dockerTools.buildImage {
     name = "cluster.local/paseo";
     copyToRoot = [
@@ -35,6 +55,7 @@ let
       cfg.package
       cfg.claudePackage
       passwd
+      start
     ]
     ++ lib.optionals cfg.debug ccfg.debugTools;
     config.Env = [
@@ -47,11 +68,7 @@ let
       "SSL_CERT_FILE=/etc/ssl/certs/ca-bundle.crt"
     ];
     config.WorkingDir = home;
-    config.Entrypoint = [
-      (lib.getExe cfg.package)
-      "daemon"
-      "run"
-    ];
+    config.Entrypoint = [ (lib.getExe start) ];
   };
   # The relay of the paseo-relay module, when the configuration has it
   relay = config.homelab.paseo-relay or { };
@@ -78,6 +95,17 @@ in
     };
     claudePackage = lib.mkPackageOption pkgs "claude-code" {
       extraDescription = "The `claude` CLI the daemon launches Claude agents with. Unfree: allow it with `nixpkgs.config.allowUnfreePredicate`.";
+    };
+    settings = lib.mkOption {
+      description = ''
+        Settings of the daemon, merged into `~/.paseo/config.json` on its volume at each start: these win, the keys
+        the daemon or `paseo daemon config` wrote there stay. Empty for the defaults of Paseo. The keys are those of
+        [the configuration of Paseo](https://paseo.sh/docs/configuration); the environment variables this module sets
+        (listen address, password, relay) override the matching ones.
+      '';
+      type = (pkgs.formats.json { }).type;
+      default = { };
+      example = lib.literalExpression "{ features.dictation.enabled = false; }";
     };
     storage = lib.mkOption {
       description = "Size of the volume with the home directory of the daemon: the state of Paseo (`~/.paseo`) and of Claude Code (`~/.claude`), and the checkouts of the agents.";
@@ -183,9 +211,6 @@ in
               key = "CLAUDE_CODE_OAUTH_TOKEN";
               optional = true;
             };
-            # Dictation is on by default and downloads a local speech-to-text model (461 MB in 0.19.2) at start, for
-            # voice input this daemon never gets
-            PASEO_DICTATION_ENABLED.value = "false";
             PASEO_RELAY_ENABLED.value = "true";
             PASEO_RELAY_ENDPOINT.value = cfg.relay.endpoint;
             PASEO_RELAY_USE_TLS.value = lib.boolToString cfg.relay.useTls;
