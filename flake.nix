@@ -88,6 +88,41 @@
         };
         perSystem =
           { pkgs, lib, ... }:
+          let
+            # Every module of this flake on
+            testModules = lib.attrValues self.nixosModules ++ [
+              {
+                nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "claude-code";
+                homelab = {
+                  # Evaluates the metrics parts of the modules, off with Alloy
+                  alloy.enable = true;
+                  postgresql.enable = true;
+                  forgejo.enable = true;
+                  homepage.enable = true;
+                  paseo-relay.enable = true;
+                  paseo.enable = true;
+                };
+              }
+            ];
+            # A whole configuration with Grafana and Loki on, to have the alert rules and dashboards
+            withGrafana =
+              (inputs.nixpkgs.lib.nixosSystem {
+                modules =
+                  lib.attrValues inputs.homelab-shared.nixosModules
+                  ++ lib.attrValues inputs.homelab-monitoring.nixosModules
+                  ++ testModules
+                  ++ [
+                    inputs.homelab-shared.lib.checks.fixture
+                    { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
+                    {
+                      homelab = {
+                        grafana.enable = true;
+                        loki.enable = true;
+                      };
+                    }
+                  ];
+              }).config;
+          in
           {
             # One lock node per homelab repo
             checks.flake-lock = inputs.homelab-shared.lib.checks.flakeLock {
@@ -101,16 +136,30 @@
             '';
             checks.manifests = inputs.homelab-shared.lib.checks.manifests {
               inherit pkgs;
-              modules = lib.attrValues self.nixosModules ++ [
+              modules = testModules;
+            };
+            # The parsers of the workloads of this flake on their examples, through the pinned Alloy and Loki
+            checks.logs = inputs.homelab-monitoring.lib.logs.check {
+              inherit pkgs;
+              modules = testModules;
+            };
+            # The PromQL of the alert rules of this flake through promtool
+            checks.promql = inputs.homelab-monitoring.lib.alerts.check {
+              inherit pkgs;
+              config = withGrafana;
+            };
+            # The LogQL of the alert rules and dashboards through the pinned Loki
+            checks.logql = inputs.homelab-monitoring.lib.logs.queries {
+              inherit pkgs;
+              config = withGrafana;
+              # What the k3s panels of the Cluster dashboard query
+              streams = [
                 {
-                  nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "claude-code";
-                  homelab = {
-                    postgresql.enable = true;
-                    forgejo.enable = true;
-                    homepage.enable = true;
-                    paseo-relay.enable = true;
-                    paseo.enable = true;
-                  };
+                  source = "journal";
+                  node = "nas";
+                  unit = "k3s.service";
+                  program = "k3s";
+                  service_name = "k3s";
                 }
               ];
             };

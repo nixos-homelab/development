@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ inputs, self, ... }:
 {
   lib,
   pkgs,
@@ -112,7 +112,14 @@ in
       };
     };
   };
-  imports = [ inputs.setup-secrets.nixosModules.default ];
+  imports = [
+    inputs.setup-secrets.nixosModules.default
+  ]
+  ++ self.lib.importsApply [
+    ./logs.nix
+    ./grafana.nix
+    ./alerts.nix
+  ];
   config = lib.mkIf cfg.enable {
     assertions = [
       {

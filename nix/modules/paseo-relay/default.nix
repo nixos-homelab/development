@@ -1,4 +1,4 @@
-{ inputs, ... }:
+{ inputs, self, ... }:
 {
   lib,
   pkgs,
@@ -62,6 +62,12 @@ in
   imports = [
     inputs.homelab-shared.nixosModules.cluster
     inputs.homelab-shared.nixosModules.workloads
+  ]
+  ++ self.lib.importsApply [
+    ./logs.nix
+    ./metrics.nix
+    ./grafana.nix
+    ./alerts.nix
   ];
   config = lib.mkIf cfg.enable {
     homelab.cluster.images = [ image ];
@@ -106,7 +112,8 @@ in
           spec = ipFamilies // {
             type = "LoadBalancer";
             selector = labels;
-            ports.relay = {
+            # Named apart from the port of `paseo-relay`, which the metrics monitor scrapes by name
+            ports.external = {
               inherit port;
               targetPort = port;
             };

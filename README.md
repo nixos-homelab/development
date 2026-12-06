@@ -62,3 +62,26 @@ For the full list of module options, see [the documentation](https://nixos-homel
   Pair a client with the link `kubectl -n paseo exec deploy/paseo --
   paseo daemon pair` prints. `claude-code` is unfree: allow it in
   `nixpkgs.config.allowUnfreePredicate`.
+
+## Monitoring
+
+With the Alloy, Loki and Grafana modules of `homelab-monitoring` enabled:
+
+- **paseo-relay**: Alloy scrapes the metrics the relay serves at `/metrics`
+  on the relay port (`metrics.enable`), and the Workload dashboard gets a
+  row with them: whether it admits new connections, open WebSockets and
+  sessions, traffic, connections turned away or dropped, and delivery wait.
+  Grafana alerts when the relay refuses or closes connections at the
+  connection limit or under memory pressure (`alerts.enable`). Its logs (the
+  Elixir Logger, with the crash reports of a failed boot) are parsed into
+  level and message.
+- **paseo**: the daemon serves no metrics. Its logs (pino JSON from the
+  worker, plain lines from the supervisor) are parsed into level, message,
+  module and error, and Grafana alerts on them (`alerts.enable`): the daemon
+  off the relay without getting back on, a crash of the worker (the
+  supervisor restarts it inside the container, out of sight of the restart
+  alerts of `homelab-monitoring`), and schedules failing to run.
+
+Both count toward the `development` area of the Home dashboard. Pod
+restarts, unready pods and failed scrapes have the generic alerts of
+`homelab-monitoring`.
