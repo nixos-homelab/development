@@ -17,7 +17,7 @@ in
     defaultText = lib.literalExpression "config.homelab.alloy.enable";
   };
   config = lib.mkIf (cfg.enable && cfg.metrics.enable) {
-    # Both Services carry the label the monitor selects by; only `paseo-relay` has a port named `relay`
+    # The port of the Service `paseo-relay`; the Gateway of paseo-web routes only /ws to the relay, never /metrics
     homelab.alloy.monitors.paseo-relay = {
       port = "relay";
       podPort = 4000;

@@ -30,20 +30,21 @@ For the full list of module options, see [the documentation](https://nixos-homel
   start, with a password `setup-secrets` generates into the Secret
   `forgejo-secrets` (`ADMIN_PASSWORD`).
 - **paseo-relay**: the [Paseo relay](https://github.com/getpaseo/paseo-relay),
-  built from a pinned commit, as one node. No Gateway: only pods labeled
-  `cluster.local/paseo-relay-egress: allow` reach it, client VPN groups
-  through their `allowEgress`. Besides the Service `paseo-relay` it has the
-  LoadBalancer Service `paseo-relay-external`, which external-dns publishes
-  as `paseo-relay.<domain>` (`hostname`), for clients that route only the
-  loadbalancer pool. Plain WebSocket on port 4000: Paseo encrypts end to end.
+  built from a pinned commit, as one node, behind the Service `paseo-relay`
+  on port 4000, plain WebSocket: Paseo encrypts end to end. In the cluster,
+  pods labeled `cluster.local/paseo-relay-egress: allow` reach it. From
+  outside, clients reach it through the Gateway of `paseo-web` when that
+  module is enabled too.
 - **paseo**: a headless [Paseo](https://paseo.sh) daemon for scheduled
   Claude Code agents, with the `claude` CLI in its image and its home
   directory (`~/.paseo`, `~/.claude`) on a volume. It has no ingress:
   clients reach it only through a Paseo relay, by default the Service
   `paseo-relay` in the namespace `paseo-relay`. The pairing links carry
   `homelab.paseo.relay.publicEndpoint`, the address clients reach the
-  relay at: the `hostname` of `paseo-relay` on port 4000 when that module
-  is enabled, to set otherwise. Its pods may reach the relay and the
+  relay at: the `hostname` of `paseo-web` on port 443, over TLS, when
+  `paseo-relay` and `paseo-web` are enabled, to set otherwise. They open
+  the web app of `paseo-web` when that module is enabled (`appBaseUrl`),
+  else `https://app.paseo.sh`. Its pods may reach the relay and the
   internet, for the Anthropic API.
 
   `settings` goes into `~/.paseo/config.json` at each start, merged over
@@ -72,6 +73,18 @@ For the full list of module options, see [the documentation](https://nixos-homel
   Pair a client with the link `kubectl -n paseo exec deploy/paseo --
   paseo daemon pair` prints. `claude-code` is unfree: allow it in
   `nixpkgs.config.allowUnfreePredicate`.
+- **paseo-web**: the Paseo web app, for browsers, at `paseo.<domain>`
+  (`hostname`) behind a Gateway with a cert-manager certificate. It is the
+  browser build of the same Paseo as the `paseo` module, served by
+  static-web-server, and has no daemon of its own: it pairs with daemons
+  through their pairing links (`https://paseo.<domain>/#offer=...`) and
+  reaches them through the relay the link names, as the phone app does.
+  With `paseo-relay` enabled too, the Gateway sends the WebSocket path of
+  the relay (`/ws`) to it, so clients reach the web app and the relay at
+  the same hostname; the other paths of the relay (`/health`, `/ready`,
+  `/metrics`) stay inside the cluster. On start the app also tries a
+  daemon at `localhost:6767`, which turns it away unless its
+  `daemon.cors.allowedOrigins` lists the origin of the app.
 
 ## Monitoring
 
@@ -91,6 +104,9 @@ With the Alloy, Loki and Grafana modules of `homelab-monitoring` enabled:
   off the relay without getting back on, a crash of the worker (the
   supervisor restarts it inside the container, out of sight of the restart
   alerts of `homelab-monitoring`), and schedules failing to run.
+- **paseo-web**: the logs of static-web-server are parsed into level,
+  message and component. Requests, and the 404s behind every path the app
+  routes itself, are demoted to debug.
 
 Both count toward the `development` area of the Home dashboard. Pod
 restarts, unready pods and failed scrapes have the generic alerts of

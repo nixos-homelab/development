@@ -9,7 +9,6 @@ let
   ccfg = config.homelab.cluster;
   cfg = config.homelab.paseo-relay;
   port = 4000;
-  labels."app.kubernetes.io/name" = "paseo-relay";
   image = pkgs.dockerTools.buildImage {
     name = "cluster.local/paseo-relay";
     copyToRoot = lib.optionals cfg.debug ccfg.debugTools;
@@ -28,7 +27,7 @@ let
       "start"
     ];
   };
-  # The relay listens on both families (PASEO_RELAY_HOST=::), so the Services take those of the cluster
+  # The relay listens on both families (PASEO_RELAY_HOST=::), so the Service takes those of the cluster
   ipFamilies = {
     ipFamilies = lib.optional ccfg.enableIPv4 "IPv4" ++ lib.optional ccfg.enableIPv6 "IPv6";
   }
@@ -44,20 +43,6 @@ in
       default = pkgs.callPackage ./package.nix { };
       defaultText = lib.literalExpression "pkgs.callPackage ./package.nix { }";
     };
-    hostname = lib.mkOption {
-      description = ''
-        DNS name of the LoadBalancer Service `paseo-relay-external`, published by external-dns. The address Paseo
-        daemons and clients use to reach the relay, on port ${toString port}.
-      '';
-      type = lib.types.str;
-      default = "paseo-relay.${config.homelab.workloads.domain}";
-      defaultText = lib.literalExpression ''"paseo-relay.''${config.homelab.workloads.domain}"'';
-    };
-    reservedIPs = lib.mkOption {
-      description = "Reserved IPs for the Paseo relay loadbalancer";
-      type = lib.types.listOf lib.types.str;
-      default = [ ];
-    };
   };
   imports = [
     inputs.homelab-shared.nixosModules.cluster
@@ -71,8 +56,8 @@ in
   ];
   config = lib.mkIf cfg.enable {
     homelab.cluster.images = [ image ];
-    # No Gateway and no worldPorts: only pods labeled `cluster.local/paseo-relay-egress: allow` reach the relay, through
-    # either Service
+    # No Gateway of its own and no worldPorts: pods labeled `cluster.local/paseo-relay-egress: allow` reach the Service,
+    # clients outside the cluster come through the Gateway of paseo-web, which routes the WebSocket path here
     homelab.kubernetes.submodules.instances.paseo-relay = {
       submodule = "workload";
       args = {
@@ -97,28 +82,6 @@ in
       config.kubernetes.resources = {
         deployments.paseo-relay.spec.template.spec.volumes.tmp.emptyDir = { };
         services.paseo-relay.spec = ipFamilies;
-        # Clients on the client VPN route the addresses of the default loadbalancer pool, not those of Services.
-        # Plain WebSocket: Paseo encrypts end to end
-        services.paseo-relay-external = {
-          metadata = {
-            inherit labels;
-            annotations = {
-              "external-dns.alpha.kubernetes.io/hostname" = cfg.hostname;
-            }
-            // lib.optionalAttrs (cfg.reservedIPs != [ ]) {
-              "lbipam.cilium.io/ips" = lib.join "," cfg.reservedIPs;
-            };
-          };
-          spec = ipFamilies // {
-            type = "LoadBalancer";
-            selector = labels;
-            # Named apart from the port of `paseo-relay`, which the metrics monitor scrapes by name
-            ports.external = {
-              inherit port;
-              targetPort = port;
-            };
-          };
-        };
       };
     };
   };

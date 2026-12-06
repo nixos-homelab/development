@@ -68,8 +68,10 @@ let
   };
   # The relay of the paseo-relay module, when the configuration has it
   relay = config.homelab.paseo-relay or { };
-  # The web app of the paseo-web module, likewise
+  # The web app of the paseo-web module, likewise. With the relay in the same configuration, its Gateway routes the
+  # WebSocket path of the relay too: clients reach both at its hostname
   web = config.homelab.paseo-web or { };
+  gatewayRelay = web.enable or false && relay.enable or false;
   passwordSecret = "paseo-secrets";
   # A Secret of its own: setup-secrets applies each destination as the whole Secret, so a second destination writing
   # another field into paseo-secrets would remove the password
@@ -134,19 +136,24 @@ in
         default = false;
       };
       publicEndpoint = lib.mkOption {
-        description = "`host:port` of the relay as clients reach it, put in the pairing links of the daemon. Required unless the `paseo-relay` module runs the relay in the same configuration.";
+        description = "`host:port` of the relay as clients reach it, put in the pairing links of the daemon. Required unless the `paseo-relay` and `paseo-web` modules run the relay and the Gateway in front of it in the same configuration.";
         type = lib.types.nullOr lib.types.str;
-        default = if relay.enable or false then "${relay.hostname}:4000" else null;
+        default = if gatewayRelay then "${web.hostname}:443" else null;
         defaultText = lib.literalExpression ''
-          if config.homelab.paseo-relay.enable then "''${config.homelab.paseo-relay.hostname}:4000" else null
+          if config.homelab.paseo-relay.enable && config.homelab.paseo-web.enable then
+            "''${config.homelab.paseo-web.hostname}:443"
+          else
+            null
         '';
-        example = "paseo-relay.example.org:4000";
+        example = "paseo.example.org:443";
       };
       publicUseTls = lib.mkOption {
         description = "Whether clients connect to `publicEndpoint` over TLS.";
         type = lib.types.bool;
-        default = cfg.relay.useTls;
-        defaultText = lib.literalExpression "config.homelab.paseo.relay.useTls";
+        default = gatewayRelay || cfg.relay.useTls;
+        defaultText = lib.literalExpression ''
+          config.homelab.paseo-relay.enable && config.homelab.paseo-web.enable || config.homelab.paseo.relay.useTls
+        '';
       };
     };
   };
@@ -162,7 +169,7 @@ in
     assertions = [
       {
         assertion = cfg.relay.publicEndpoint != null;
-        message = "Paseo puts the relay address clients reach in its pairing links. Set `homelab.paseo.relay.publicEndpoint`, or enable the relay with `homelab.paseo-relay.enable = true`";
+        message = "Paseo puts the relay address clients reach in its pairing links. Set `homelab.paseo.relay.publicEndpoint`, or enable the relay and the Gateway in front of it with `homelab.paseo-relay.enable = true` and `homelab.paseo-web.enable = true`";
       }
     ];
     homelab.cluster.images = [ image ];

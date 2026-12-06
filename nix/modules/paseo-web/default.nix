@@ -1,6 +1,8 @@
 # The Paseo web app for browsers, behind a Gateway: the browser build that Paseo bundles as the web UI of the daemon,
 # served here as static files. It has no daemon of its own: it pairs with daemons through pairing links
-# (`<appBaseUrl>/#offer=...`) and reaches them through the relay their offer names, as the phone app does
+# (`<appBaseUrl>/#offer=...`) and reaches them through the relay their offer names, as the phone app does. With the
+# relay of the paseo-relay module in the same configuration, the Gateway routes the WebSocket path of the relay too, so
+# clients outside the cluster reach the relay at the same hostname, over TLS
 { inputs, self, ... }:
 {
   lib,
@@ -46,6 +48,9 @@ let
       "--log-level=info"
     ];
   };
+  # The relay of the paseo-relay module, when the configuration has it
+  relay = config.homelab.paseo-relay or { };
+  routeRelay = relay.enable or false;
   # Paseo of the paseo module when the configuration has it, so the web app and the daemon are the same version
   paseo = config.homelab.paseo.package or (import ../paseo/package.nix { inherit inputs pkgs; });
 in
@@ -85,6 +90,23 @@ in
           subdomain = null;
           domain = cfg.hostname;
         };
+        # Daemons and clients open every relay socket at /ws (control, client and data sockets alike, told apart by the
+        # query); /health, /ready and /metrics of the relay stay inside the cluster. The rest is the app
+        httpRouteRules = lib.optional routeRelay {
+          matches = [
+            {
+              path.type = "Exact";
+              path.value = "/ws";
+            }
+          ];
+          backendRefs = [
+            {
+              name = "paseo-relay";
+              namespace = "paseo-relay";
+              port = 4000;
+            }
+          ];
+        };
         container = {
           image = "${image.buildArgs.name}:${image.imageTag}";
           imagePullPolicy = "Never";
@@ -96,6 +118,29 @@ in
             path = "/health";
             port = "web";
           };
+        };
+      };
+    };
+    # The relay admits the Gateway, and lets the HTTPRoute of the app, in another namespace, name its Service
+    homelab.kubernetes.submodules.instances.paseo-relay = lib.mkIf routeRelay {
+      args.allowIngress = [ "gateway" ];
+      config.kubernetes.resources.referenceGrants.paseo-web = {
+        metadata.labels."app.kubernetes.io/name" = "paseo-relay";
+        spec = {
+          from = [
+            {
+              group = "gateway.networking.k8s.io";
+              kind = "HTTPRoute";
+              namespace = "paseo-web";
+            }
+          ];
+          to = [
+            {
+              group = "";
+              kind = "Service";
+              name = "paseo-relay";
+            }
+          ];
         };
       };
     };
