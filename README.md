@@ -40,10 +40,11 @@ For the full list of module options, see [the documentation](https://nixos-homel
   Claude Code agents, with the `claude` CLI in its image and its home
   directory (`~/.paseo`, `~/.claude`) on a volume. It has no ingress:
   clients reach it only through a Paseo relay, by default the Service
-  `paseo-relay` in the namespace `paseo-relay`. Set
-  `homelab.paseo.relay.publicEndpoint` to the address clients reach the
-  relay at, which goes into the pairing links. Its pods may reach the
-  relay and the internet, for the Anthropic API.
+  `paseo-relay` in the namespace `paseo-relay`. The pairing links carry
+  `homelab.paseo.relay.publicEndpoint`, the address clients reach the
+  relay at: the `hostname` of `paseo-relay` on port 4000 when that module
+  is enabled, to set otherwise. Its pods may reach the relay and the
+  internet, for the Anthropic API.
 
   `setup-secrets` generates the daemon password into the Secret
   `paseo-secrets` (`PASSWORD`). The Claude token is typed in: create one

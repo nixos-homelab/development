@@ -109,10 +109,7 @@
                     forgejo.enable = true;
                     homepage.enable = true;
                     paseo-relay.enable = true;
-                    paseo = {
-                      enable = true;
-                      relay.publicEndpoint = "192.0.2.10:4000";
-                    };
+                    paseo.enable = true;
                   };
                 }
               ];

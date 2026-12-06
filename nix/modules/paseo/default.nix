@@ -53,6 +53,8 @@ let
       "run"
     ];
   };
+  # The relay of the paseo-relay module, when the configuration has it
+  relay = config.homelab.paseo-relay or { };
   passwordSecret = "paseo-secrets";
   # A Secret of its own: setup-secrets applies each destination as the whole Secret, so a second destination writing
   # another field into paseo-secrets would remove the password
@@ -94,9 +96,13 @@ in
         default = false;
       };
       publicEndpoint = lib.mkOption {
-        description = "`host:port` of the relay as clients reach it, put in the pairing links of the daemon.";
-        type = lib.types.str;
-        example = "192.0.2.10:4000";
+        description = "`host:port` of the relay as clients reach it, put in the pairing links of the daemon. Required unless the `paseo-relay` module runs the relay in the same configuration.";
+        type = lib.types.nullOr lib.types.str;
+        default = if relay.enable or false then "${relay.hostname}:4000" else null;
+        defaultText = lib.literalExpression ''
+          if config.homelab.paseo-relay.enable then "''${config.homelab.paseo-relay.hostname}:4000" else null
+        '';
+        example = "paseo-relay.example.org:4000";
       };
       publicUseTls = lib.mkOption {
         description = "Whether clients connect to `publicEndpoint` over TLS.";
@@ -108,6 +114,12 @@ in
   };
   imports = [ inputs.setup-secrets.nixosModules.default ];
   config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = cfg.relay.publicEndpoint != null;
+        message = "Paseo puts the relay address clients reach in its pairing links. Set `homelab.paseo.relay.publicEndpoint`, or enable the relay with `homelab.paseo-relay.enable = true`";
+      }
+    ];
     homelab.cluster.images = [ image ];
     setup-secrets = {
       sources.PASEO_PASSWORD = hllib.setup-secrets.kubeSecretSource pkgs {
@@ -167,7 +179,9 @@ in
             PASEO_RELAY_ENABLED.value = "true";
             PASEO_RELAY_ENDPOINT.value = cfg.relay.endpoint;
             PASEO_RELAY_USE_TLS.value = lib.boolToString cfg.relay.useTls;
-            PASEO_RELAY_PUBLIC_ENDPOINT.value = cfg.relay.publicEndpoint;
+            PASEO_RELAY_PUBLIC_ENDPOINT.value = lib.mkIf (
+              cfg.relay.publicEndpoint != null
+            ) cfg.relay.publicEndpoint;
             PASEO_RELAY_PUBLIC_USE_TLS.value = lib.boolToString cfg.relay.publicUseTls;
           };
           startupProbe = listening // {
