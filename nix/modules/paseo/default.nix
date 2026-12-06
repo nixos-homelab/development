@@ -107,6 +107,15 @@ in
       default = { };
       example = lib.literalExpression "{ features.dictation.enabled = false; }";
     };
+    hostname = lib.mkOption {
+      description = ''
+        Hostname of the pod. The daemon reports it to clients as the name of the host, so a fixed one keeps the label
+        when a rollout replaces the pod, whose name would otherwise be the hostname.
+      '';
+      type = lib.types.str;
+      default = "paseo";
+      example = "nas";
+    };
     storage = lib.mkOption {
       description = "Size of the volume with the home directory of the daemon: the state of Paseo (`~/.paseo`) and of Claude Code (`~/.claude`), and the checkouts of the agents.";
       type = lib.types.str;
@@ -247,7 +256,10 @@ in
       };
       config.kubernetes.resources = {
         persistentVolumeClaims.paseo.spec.resources.requests.storage = lib.mkForce cfg.storage;
-        deployments.paseo.spec.template.spec.volumes.tmp.emptyDir = { };
+        deployments.paseo.spec.template.spec = {
+          inherit (cfg) hostname;
+          volumes.tmp.emptyDir = { };
+        };
       };
     };
   };

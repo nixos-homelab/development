@@ -45,7 +45,9 @@ For the full list of module options, see [the documentation](https://nixos-homel
   `paseo-relay` and `paseo-web` are enabled, to set otherwise. They open
   the web app of `paseo-web` when that module is enabled (`appBaseUrl`),
   else `https://app.paseo.sh`. Its pods may reach the relay and the
-  internet, for the Anthropic API.
+  internet, for the Anthropic API. Clients show the daemon under the
+  hostname of its pod, `homelab.paseo.hostname` (`paseo` by default),
+  which stays the same across rollouts.
 
   `settings` goes into `~/.paseo/config.json` at each start, merged over
   what is there, with the keys of
