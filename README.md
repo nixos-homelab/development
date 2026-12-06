@@ -82,6 +82,11 @@ For the full list of module options, see [the documentation](https://nixos-homel
   homelab.paseo.environmentSecrets.GHOSTFOLIO_TOKEN = "GHOSTFOLIO_TOKEN";
   ```
 
+  `allowEgress` lets the daemon and its agents reach apps in the cluster
+  besides the relay, by the names of their egress policies, such as
+  `[ "ghostfolio" ]` for the Ghostfolio API at
+  `http://ghostfolio.ghostfolio:3333`.
+
   Pair a client with the link `kubectl -n paseo exec deploy/paseo --
   paseo daemon pair` prints. `claude-code` is unfree: allow it in
   `nixpkgs.config.allowUnfreePredicate`.

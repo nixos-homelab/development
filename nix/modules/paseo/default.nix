@@ -130,6 +130,15 @@ in
         GHOSTFOLIO_TOKEN = "GHOSTFOLIO_TOKEN";
       };
     };
+    allowEgress = lib.mkOption {
+      description = ''
+        Apps the pods of the daemon may reach besides the relay and the internet, by the names of their egress
+        policies: services in the cluster its agents use, such as `ghostfolio`.
+      '';
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      example = [ "ghostfolio" ];
+    };
     storage = lib.mkOption {
       description = "Size of the volume with the home directory of the daemon: the state of Paseo (`~/.paseo`) and of Claude Code (`~/.claude`), and the checkouts of the agents.";
       type = lib.types.str;
@@ -246,7 +255,8 @@ in
         allowEgress = [
           "paseo-relay"
           "internet"
-        ];
+        ]
+        ++ cfg.allowEgress;
         dataPath = home;
         container = {
           image = "${image.buildArgs.name}:${image.imageTag}";
