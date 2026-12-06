@@ -53,6 +53,7 @@ let
       passwd
       start
     ]
+    ++ cfg.extraPackages
     ++ lib.optionals cfg.debug ccfg.debugTools;
     config.Env = [
       "PATH=/bin:/usr/bin"
@@ -97,6 +98,12 @@ in
     };
     claudePackage = lib.mkPackageOption pkgs "claude-code" {
       extraDescription = "The `claude` CLI the daemon launches Claude agents with. Unfree: allow it with `nixpkgs.config.allowUnfreePredicate`.";
+    };
+    extraPackages = lib.mkOption {
+      description = "More packages on the PATH of the daemon and its agents, beside bash, coreutils, git, Paseo and Claude Code: tools the agents of schedules call.";
+      type = lib.types.listOf lib.types.package;
+      default = [ ];
+      example = lib.literalExpression "[ pkgs.curl pkgs.jq ]";
     };
     settings = lib.mkOption {
       description = ''

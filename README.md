@@ -85,7 +85,9 @@ For the full list of module options, see [the documentation](https://nixos-homel
   `allowEgress` lets the daemon and its agents reach apps in the cluster
   besides the relay, by the names of their egress policies, such as
   `[ "ghostfolio" ]` for the Ghostfolio API at
-  `http://ghostfolio.ghostfolio:3333`.
+  `http://ghostfolio.ghostfolio:3333`. The image has bash, coreutils, git,
+  Paseo and Claude Code; `extraPackages` adds tools the agents call, such
+  as `[ pkgs.curl pkgs.jq ]`.
 
   Pair a client with the link `kubectl -n paseo exec deploy/paseo --
   paseo daemon pair` prints. `claude-code` is unfree: allow it in
