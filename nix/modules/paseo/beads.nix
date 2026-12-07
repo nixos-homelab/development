@@ -1,0 +1,114 @@
+# br, the beads issue tracker, for the agents: the MCP server of br on the graph of one checkout, and a container that
+# commits and pushes that graph whenever it changes
+{ ... }:
+{
+  lib,
+  pkgs,
+  config,
+  ...
+}:
+let
+  cfg = config.homelab.paseo;
+  inherit (cfg) home;
+  repo = "${home}/Workspace/${cfg.beads.repository}";
+  db = "${repo}/.beads/beads.db";
+  # On each change of the JSONL or the layout of beads-graph, and every 5 minutes for what came while it ran. The
+  # database and the SQLite journal change all the time and don't count
+  sync = pkgs.writeShellApplication {
+    name = "paseo-beads-sync";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.inotify-tools
+      cfg.beads.syncPackage
+    ];
+    text = ''
+      repo=${lib.escapeShellArg repo}
+      while :; do
+        if [[ ! -d $repo/.beads ]]; then
+          echo "No beads graph in $repo yet" >&2
+          sleep 300
+          continue
+        fi
+        watch=("$repo/.beads")
+        [[ ! -d $repo/.beads/graph ]] || watch+=("$repo/.beads/graph")
+        status=0
+        inotifywait -qq -t 300 -e close_write,moved_to,create,delete \
+          --include '/(issues\.jsonl|graph/[^/]+\.json)$' "''${watch[@]}" || status=$?
+        # 2 is the timeout
+        if (( status == 1 )); then
+          sleep 60
+        fi
+        ${lib.getExe cfg.beads.syncPackage} "$repo" || echo "Syncing the beads graph failed" >&2
+      done
+    '';
+  };
+in
+{
+  options.homelab.paseo.beads = {
+    package = lib.mkOption {
+      description = ''
+        br ([beads_rust](https://github.com/Dicklesworthstone/beads_rust)), built with the MCP server: on the PATH, and
+        `br serve` as the MCP server `beads` on the graph of `repository`, which `br` works on from any directory
+        (`BEADS_DB`). Unfree: allow it with `nixpkgs.config.allowUnfreePredicate`.
+      '';
+      type = lib.types.nullOr lib.types.package;
+      default = null;
+    };
+    repository = lib.mkOption {
+      description = "The checkout with the beads graph (`.beads/`), relative to `~/Workspace`: one of `repositories`.";
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "agent/beads";
+    };
+    syncPackage = lib.mkOption {
+      description = ''
+        What commits and pushes the graph of `repository`, run by a container beside the daemon with the checkout as
+        the only argument, each time `.beads/issues.jsonl` or a file in `.beads/graph` changes, and every 5 minutes.
+        Null runs none.
+      '';
+      type = lib.types.nullOr lib.types.package;
+      default = null;
+    };
+  };
+  config = lib.mkIf (cfg.enable && cfg.beads.repository != null) (
+    lib.mkMerge [
+      (lib.mkIf (cfg.beads.package != null) {
+        homelab.paseo = {
+          imageContents = [ cfg.beads.package ];
+          imageEnvironment.BEADS_DB = db;
+          mcpServers.beads = {
+            command = lib.getExe cfg.beads.package;
+            args = [
+              "serve"
+              "--db"
+              db
+            ];
+            env.RUST_LOG = "error";
+          };
+        };
+      })
+      (lib.mkIf (cfg.beads.syncPackage != null) {
+        homelab.paseo.imageContents = [ sync ];
+        homelab.kubernetes.submodules.instances.paseo.config.kubernetes.resources.deployments.paseo.spec.template.spec.containers.beads-sync =
+          {
+            inherit (cfg) image;
+            imagePullPolicy = "Never";
+            command = [ (lib.getExe sync) ];
+            securityContext = {
+              allowPrivilegeEscalation = false;
+              readOnlyRootFilesystem = true;
+              capabilities.drop = [ "ALL" ];
+            };
+            volumeMounts = {
+              ${home}.name = "data";
+              "/run/secrets/github" = {
+                name = "github-tokens";
+                readOnly = true;
+              };
+              "/tmp".name = "tmp";
+            };
+          };
+      })
+    ]
+  );
+}

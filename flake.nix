@@ -121,6 +121,12 @@
                     grafana.enable = true;
                     mcpServers.hello.command = lib.getExe pkgs.hello;
                     homeFiles.".claude/CLAUDE.md" = pkgs.writeText "CLAUDE.md" "Hello";
+                    beads = {
+                      # Stand-ins: br is unfree
+                      package = pkgs.hello;
+                      syncPackage = pkgs.hello;
+                      repository = "homelab/development";
+                    };
                   };
                   paseo-web.enable = true;
                 };

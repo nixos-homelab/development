@@ -293,6 +293,7 @@ in
     ./git.nix
     ./nix.nix
     ./grafana-mcp.nix
+    ./beads.nix
     ./logs.nix
     ./grafana.nix
     ./alerts.nix
