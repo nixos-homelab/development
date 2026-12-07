@@ -22,6 +22,10 @@ let
   '';
   settingsFile = (pkgs.formats.json { }).generate "paseo-settings.json" cfg.settings;
   mcpServersFile = (pkgs.formats.json { }).generate "paseo-mcp-servers.json" cfg.mcpServers;
+  # Where Claude Code reads the settings of the administrator on Linux
+  claudeSettings = pkgs.writeTextDir "etc/claude-code/managed-settings.json" (
+    builtins.toJSON cfg.claudeSettings
+  );
   # The usual command line tools, for the agents and the scripts of this module
   tools = with pkgs; [
     bashInteractive
@@ -149,6 +153,20 @@ in
       example = lib.literalExpression ''
         {
           nixos.command = lib.getExe pkgs.mcp-nixos;
+        }
+      '';
+    };
+    claudeSettings = lib.mkOption {
+      description = ''
+        Managed settings of Claude Code in the pod, `/etc/claude-code/managed-settings.json` in the image: hooks,
+        permissions and the like for every agent, which Claude Code ranks above the settings of the user and of
+        projects. The keys are those of [the settings of Claude Code](https://code.claude.com/docs/en/settings).
+      '';
+      type = (pkgs.formats.json { }).type;
+      default = { };
+      example = lib.literalExpression ''
+        {
+          permissions.allow = [ "Bash(git status)" ];
         }
       '';
     };
@@ -316,6 +334,7 @@ in
         start
       ]
       ++ tools
+      ++ lib.optional (cfg.claudeSettings != { }) claudeSettings
       ++ cfg.extraPackages
       ++ lib.optionals cfg.debug ccfg.debugTools;
       imageEnvironment = {

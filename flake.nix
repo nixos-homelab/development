@@ -120,6 +120,7 @@
                     nix.enable = true;
                     grafana.enable = true;
                     mcpServers.hello.command = lib.getExe pkgs.hello;
+                    claudeSettings.permissions.allow = [ "Bash(hello)" ];
                     homeFiles.".claude/CLAUDE.md" = pkgs.writeText "CLAUDE.md" "Hello";
                     beads = {
                       # Stand-ins: br is unfree
