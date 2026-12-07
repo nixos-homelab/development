@@ -87,11 +87,41 @@ For the full list of module options, see [the documentation](https://nixos-homel
   `[ "ghostfolio" ]` for the Ghostfolio API at
   `http://ghostfolio.ghostfolio:3333`. The image has Paseo, Claude Code
   and the usual command line tools (bash, coreutils, findutils, grep, sed,
-  awk, curl, jq, ripgrep, git and more, listed at `extraPackages`);
+  awk, curl, jq, ripgrep, git, gh and more, listed at `extraPackages`);
   `extraPackages` adds tools the agents call, such as `[ pkgs.python3 ]`.
   `mcpServers` goes into `mcpServers` of `~/.claude.json` at each start,
   replacing servers of the same name, and `homeFiles` links files into
   the home directory, such as `.claude/CLAUDE.md`.
+
+  `repositories` are GitHub repositories the agents work in, checked out
+  under `~/Workspace` on the volume. Before the daemon starts, a container
+  clones the missing ones and fetches the others, without touching a
+  working tree: no checkout, reset or merge. `git.tokenOwners` gives git
+  and gh a GitHub token per user or organization: git takes the token of
+  the owner of the repository it talks to, gh that of the repository it
+  works on (`-R`, else the remote `origin` of the checkout). Each token is
+  typed in, as `PASEO_GITHUB_TOKEN_<OWNER>` in `sudo setup-secrets` (upper
+  case, `-` as `_`), and lands in the Secret `paseo-github`, which the pod
+  mounts, so a new token needs no restart. A fine-grained token with
+  Contents: Read and write on the repositories of the owner pushes; give
+  it Pull requests and Issues for gh. `git.user` is the identity of the
+  commits.
+
+  ```nix
+  homelab.paseo = {
+    repositories = [
+      {
+        repo = "nixos-homelab/development";
+        path = "homelab/development";
+      }
+    ];
+    git.tokenOwners = [ "nixos-homelab" ];
+    git.user = {
+      name = "Paseo";
+      email = "paseo@example.org";
+    };
+  };
+  ```
 
   Pair a client with the link `kubectl -n paseo exec deploy/paseo --
   paseo daemon pair` prints. `claude-code` is unfree: allow it in

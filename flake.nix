@@ -104,6 +104,19 @@
                   paseo = {
                     enable = true;
                     # Every part of the module
+                    repositories = [
+                      {
+                        repo = "nixos-homelab/development";
+                        path = "homelab/development";
+                      }
+                    ];
+                    git = {
+                      tokenOwners = [ "nixos-homelab" ];
+                      user = {
+                        name = "Paseo";
+                        email = "paseo@example.org";
+                      };
+                    };
                     mcpServers.hello.command = lib.getExe pkgs.hello;
                     homeFiles.".claude/CLAUDE.md" = pkgs.writeText "CLAUDE.md" "Hello";
                   };

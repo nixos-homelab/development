@@ -132,7 +132,7 @@ in
         More packages on the PATH of the daemon and its agents: tools the agents of schedules call. The image has
         Paseo, Claude Code and the usual command line tools already: bash, coreutils, findutils, diffutils, grep, sed,
         awk, tar, gzip, xz, zstd, unzip, less, file, which, procps, util-linux, patch, ripgrep, fd, tree, curl, jq,
-        git and inotify-tools.
+        git, gh and inotify-tools.
       '';
       type = lib.types.listOf lib.types.package;
       default = [ ];
@@ -290,6 +290,7 @@ in
     inputs.setup-secrets.nixosModules.default
   ]
   ++ self.lib.importsApply [
+    ./git.nix
     ./logs.nix
     ./grafana.nix
     ./alerts.nix
