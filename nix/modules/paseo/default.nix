@@ -291,6 +291,7 @@ in
   ]
   ++ self.lib.importsApply [
     ./git.nix
+    ./nix.nix
     ./logs.nix
     ./grafana.nix
     ./alerts.nix

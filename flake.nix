@@ -117,6 +117,7 @@
                         email = "paseo@example.org";
                       };
                     };
+                    nix.enable = true;
                     mcpServers.hello.command = lib.getExe pkgs.hello;
                     homeFiles.".claude/CLAUDE.md" = pkgs.writeText "CLAUDE.md" "Hello";
                   };

@@ -123,6 +123,19 @@ For the full list of module options, see [the documentation](https://nixos-homel
   };
   ```
 
+  `nix.enable` puts Nix in the pod with a separate store, on a volume of
+  `nix.storage` (100Gi by default) mounted at `/nix`, substituting from
+  cache.nixos.org. The image runs from the `/nix/store` inside it, which the
+  volume hides, so before the daemon starts a container copies the store
+  paths of the image that the volume lacks into it and registers them,
+  with a GC root. Nix then works as a single user on a writable `/nix`,
+  and what it builds runs like anything else; builds go without the
+  sandbox, which needs user namespaces the pod doesn't get. A container
+  beside the daemon collects garbage once a week (`nix.gc.interval`),
+  keeping the image, profiles and the GC roots of the agents; the pod
+  shares one process namespace, so store paths that running processes use
+  stay too.
+
   Pair a client with the link `kubectl -n paseo exec deploy/paseo --
   paseo daemon pair` prints. `claude-code` is unfree: allow it in
   `nixpkgs.config.allowUnfreePredicate`.
