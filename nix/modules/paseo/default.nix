@@ -292,6 +292,7 @@ in
   ++ self.lib.importsApply [
     ./git.nix
     ./nix.nix
+    ./grafana-mcp.nix
     ./logs.nix
     ./grafana.nix
     ./alerts.nix

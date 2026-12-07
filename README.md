@@ -136,6 +136,12 @@ For the full list of module options, see [the documentation](https://nixos-homel
   shares one process namespace, so store paths that running processes use
   stay too.
 
+  `grafana.enable` gives the agents the MCP server of Grafana
+  (mcp-grafana) with the read tools only, signed in as the Viewer `paseo`
+  through the login headers Grafana trusts, and lets the pod reach
+  Grafana. Grafana takes those headers from whatever reaches it, so
+  read-only holds by what the server sends.
+
   Pair a client with the link `kubectl -n paseo exec deploy/paseo --
   paseo daemon pair` prints. `claude-code` is unfree: allow it in
   `nixpkgs.config.allowUnfreePredicate`.

@@ -118,6 +118,7 @@
                       };
                     };
                     nix.enable = true;
+                    grafana.enable = true;
                     mcpServers.hello.command = lib.getExe pkgs.hello;
                     homeFiles.".claude/CLAUDE.md" = pkgs.writeText "CLAUDE.md" "Hello";
                   };
@@ -137,7 +138,8 @@
                     { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
                     {
                       homelab = {
-                            loki.enable = true;
+                        grafana.enable = true;
+                        loki.enable = true;
                       };
                     }
                   ];
