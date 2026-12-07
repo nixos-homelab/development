@@ -101,7 +101,12 @@
                   forgejo.enable = true;
                   homepage.enable = true;
                   paseo-relay.enable = true;
-                  paseo.enable = true;
+                  paseo = {
+                    enable = true;
+                    # Every part of the module
+                    mcpServers.hello.command = lib.getExe pkgs.hello;
+                    homeFiles.".claude/CLAUDE.md" = pkgs.writeText "CLAUDE.md" "Hello";
+                  };
                   paseo-web.enable = true;
                 };
               }
@@ -118,8 +123,7 @@
                     { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
                     {
                       homelab = {
-                        grafana.enable = true;
-                        loki.enable = true;
+                            loki.enable = true;
                       };
                     }
                   ];

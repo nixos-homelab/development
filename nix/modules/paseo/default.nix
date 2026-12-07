@@ -21,12 +21,60 @@ let
     echo 'paseo:x:${toString runAsGroup}:' >$out/etc/group
   '';
   settingsFile = (pkgs.formats.json { }).generate "paseo-settings.json" cfg.settings;
+  mcpServersFile = (pkgs.formats.json { }).generate "paseo-mcp-servers.json" cfg.mcpServers;
+  # The usual command line tools, for the agents and the scripts of this module
+  tools = with pkgs; [
+    bashInteractive
+    coreutils
+    findutils
+    diffutils
+    gnugrep
+    gnused
+    gawk
+    gnutar
+    gzip
+    xz
+    zstd
+    unzip
+    less
+    file
+    which
+    procps
+    util-linux
+    patch
+    ripgrep
+    fd
+    tree
+    curl
+    jq
+    git
+    inotify-tools
+  ];
   # The settings into config.json, over what the daemon wrote there, before it starts. Without settings it leaves the
   # file alone, so the daemon writes its defaults into a new one. With settings a new file holds them alone: of the
   # defaults the daemon writes, only the CORS origin https://app.paseo.sh has no fallback in its code, and it matters
   # only to browsers that reach the listen address, which is 127.0.0.1 in the pod
   start = pkgs.writeShellScriptBin "paseo-start" ''
     set -euo pipefail
+    ${lib.concatStrings (
+      lib.mapAttrsToList (name: source: ''
+        ${pkgs.coreutils}/bin/mkdir -p "$HOME"/${lib.escapeShellArg (dirOf name)}
+        ${pkgs.coreutils}/bin/ln -sfn ${source} "$HOME"/${lib.escapeShellArg name}
+      '') cfg.homeFiles
+    )}
+    ${lib.optionalString (cfg.mcpServers != { }) ''
+      # The servers of the configuration replace those of the same name, the others stay. Claude Code rewrites the
+      # file while it runs, and none runs yet
+      claude_json="$HOME/.claude.json"
+      if [ -e "$claude_json" ]; then
+        ${lib.getExe pkgs.jq} --slurpfile servers ${mcpServersFile} '.mcpServers = (.mcpServers // { }) + $servers[0]' \
+          "$claude_json" >"$claude_json.tmp"
+      else
+        ${lib.getExe pkgs.jq} '{ mcpServers: . }' ${mcpServersFile} >"$claude_json.tmp"
+      fi
+      ${pkgs.coreutils}/bin/chmod 600 "$claude_json.tmp"
+      ${pkgs.coreutils}/bin/mv "$claude_json.tmp" "$claude_json"
+    ''}
     ${lib.optionalString (cfg.settings != { }) ''
       config="$PASEO_HOME/config.json"
       umask 077
@@ -42,28 +90,8 @@ let
   '';
   image = pkgs.dockerTools.buildImage {
     name = "cluster.local/paseo";
-    copyToRoot = [
-      pkgs.dockerTools.usrBinEnv
-      pkgs.bashInteractive
-      pkgs.coreutils
-      pkgs.git
-      pkgs.cacert
-      cfg.package
-      cfg.claudePackage
-      passwd
-      start
-    ]
-    ++ cfg.extraPackages
-    ++ lib.optionals cfg.debug ccfg.debugTools;
-    config.Env = [
-      "PATH=/bin:/usr/bin"
-      "USER=paseo"
-      "HOME=${home}"
-      # Here too, so `paseo` in `kubectl exec` finds the daemon
-      "PASEO_HOME=${home}/.paseo"
-      "PASEO_LISTEN=${listen}"
-      "SSL_CERT_FILE=/etc/ssl/certs/ca-bundle.crt"
-    ];
+    copyToRoot = cfg.imageContents ++ cfg.imageSetupContents;
+    config.Env = lib.mapAttrsToList (name: value: "${name}=${value}") cfg.imageEnvironment;
     config.WorkingDir = home;
     config.Entrypoint = [ (lib.getExe start) ];
   };
@@ -100,10 +128,72 @@ in
       extraDescription = "The `claude` CLI the daemon launches Claude agents with. Unfree: allow it with `nixpkgs.config.allowUnfreePredicate`.";
     };
     extraPackages = lib.mkOption {
-      description = "More packages on the PATH of the daemon and its agents, beside bash, coreutils, git, Paseo and Claude Code: tools the agents of schedules call.";
+      description = ''
+        More packages on the PATH of the daemon and its agents: tools the agents of schedules call. The image has
+        Paseo, Claude Code and the usual command line tools already: bash, coreutils, findutils, diffutils, grep, sed,
+        awk, tar, gzip, xz, zstd, unzip, less, file, which, procps, util-linux, patch, ripgrep, fd, tree, curl, jq,
+        git and inotify-tools.
+      '';
       type = lib.types.listOf lib.types.package;
       default = [ ];
-      example = lib.literalExpression "[ pkgs.curl pkgs.jq ]";
+      example = lib.literalExpression "[ pkgs.python3 ]";
+    };
+    mcpServers = lib.mkOption {
+      description = ''
+        MCP servers of Claude Code in the pod, by name, in the form of `mcpServers` in `~/.claude.json`: they go there
+        at each start, replacing servers of the same name, so the servers added with `claude mcp add` stay. Paseo
+        adds its own tools to each agent itself.
+      '';
+      type = lib.types.attrsOf (pkgs.formats.json { }).type;
+      default = { };
+      example = lib.literalExpression ''
+        {
+          nixos.command = lib.getExe pkgs.mcp-nixos;
+        }
+      '';
+    };
+    homeFiles = lib.mkOption {
+      description = ''
+        Files linked into the home directory at each start, by path relative to it: configuration of the tools of the
+        agents, such as `.claude/CLAUDE.md` for Claude Code. The link replaces a file at that path.
+      '';
+      type = lib.types.attrsOf lib.types.path;
+      default = { };
+      example = lib.literalExpression ''
+        {
+          ".claude/CLAUDE.md" = pkgs.writeText "CLAUDE.md" "Commit with git in ~/Workspace.";
+        }
+      '';
+    };
+    imageContents = lib.mkOption {
+      description = "What the image of the daemon holds, copied to its root. The modules of the daemon add to it.";
+      type = lib.types.listOf lib.types.package;
+      internal = true;
+    };
+    imageSetupContents = lib.mkOption {
+      description = "What the image holds for containers that run from its own store only: left out of the paths of the image the Nix store volume gets.";
+      type = lib.types.listOf lib.types.package;
+      internal = true;
+      default = [ ];
+    };
+    imageEnvironment = lib.mkOption {
+      description = "Environment variables of the image, so of every container that runs it. The modules of the daemon add to it.";
+      type = lib.types.attrsOf lib.types.str;
+      internal = true;
+    };
+    home = lib.mkOption {
+      description = "The home directory of the daemon, on its volume.";
+      type = lib.types.str;
+      internal = true;
+      readOnly = true;
+      default = home;
+    };
+    image = lib.mkOption {
+      description = "The image of the daemon, as a container takes it: the containers of its pod beside the daemon run it too.";
+      type = lib.types.str;
+      internal = true;
+      readOnly = true;
+      default = "${image.buildArgs.name}:${image.imageTag}";
     };
     settings = lib.mkOption {
       description = ''
@@ -212,6 +302,28 @@ in
       }
     ];
     homelab.cluster.images = [ image ];
+    homelab.paseo = {
+      imageContents = [
+        pkgs.dockerTools.usrBinEnv
+        pkgs.cacert
+        cfg.package
+        cfg.claudePackage
+        passwd
+        start
+      ]
+      ++ tools
+      ++ cfg.extraPackages
+      ++ lib.optionals cfg.debug ccfg.debugTools;
+      imageEnvironment = {
+        PATH = "/bin:/usr/bin";
+        USER = "paseo";
+        HOME = home;
+        # Here too, so `paseo` in `kubectl exec` finds the daemon
+        PASEO_HOME = "${home}/.paseo";
+        PASEO_LISTEN = listen;
+        SSL_CERT_FILE = "/etc/ssl/certs/ca-bundle.crt";
+      };
+    };
     setup-secrets = {
       sources.PASEO_PASSWORD = hllib.setup-secrets.kubeSecretSource pkgs {
         description = "Paseo daemon password";
@@ -266,7 +378,7 @@ in
         ++ cfg.allowEgress;
         dataPath = home;
         container = {
-          image = "${image.buildArgs.name}:${image.imageTag}";
+          inherit (cfg) image;
           imagePullPolicy = "Never";
           env = lib.mapAttrs (name: _: {
             valueFrom.secretKeyRef = {
