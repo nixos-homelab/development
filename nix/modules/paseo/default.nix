@@ -94,7 +94,17 @@ let
   '';
   image = pkgs.dockerTools.buildImage {
     name = "cluster.local/paseo";
-    copyToRoot = cfg.imageContents ++ cfg.imageSetupContents;
+    # buildImage copies what the packages hold into the root, and puts into /nix/store only the closure of the store
+    # paths the files there refer to. A package nothing refers to would be in /bin alone, so a container that runs it
+    # from its store path wouldn't find it: the list refers to every one
+    copyToRoot =
+      cfg.imageContents
+      ++ cfg.imageSetupContents
+      ++ [
+        (pkgs.writeTextDir "etc/paseo/image-contents" (
+          lib.concatMapStrings (p: "${p}\n") (cfg.imageContents ++ cfg.imageSetupContents)
+        ))
+      ];
     config.Env = lib.mapAttrsToList (name: value: "${name}=${value}") cfg.imageEnvironment;
     config.WorkingDir = home;
     config.Entrypoint = [ (lib.getExe start) ];
