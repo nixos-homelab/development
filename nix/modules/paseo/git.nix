@@ -15,6 +15,15 @@ let
   # Mounted as files, so a new token reaches git without a restart
   tokenDir = "/run/secrets/github";
   tokenSource = owner: "PASEO_GITHUB_TOKEN_${lib.toUpper (lib.replaceStrings [ "-" ] [ "_" ] owner)}";
+  # The token in the script of the destination, which gets the sources as environment variables
+  tokenValue = owner: "\${${tokenSource owner}:?}";
+  # Nix picks the token whose `host/path` is the longest prefix of the repository: that of the owner, else the first
+  # owner for every other repository on GitHub, as anonymous requests have a low rate limit
+  nixConfKey = "nix.conf";
+  nixAccessTokens = lib.concatStringsSep " " (
+    [ "github.com=${tokenValue (lib.head cfg.git.tokenOwners)}" ]
+    ++ map (owner: "github.com/${owner}=${tokenValue owner}") cfg.git.tokenOwners
+  );
   # The token of the owner of the repository git asks for, by the path git sends with useHttpPath
   credentialHelper = pkgs.writeShellApplication {
     name = "git-credential-paseo";
@@ -168,11 +177,22 @@ in
           repository for it, over HTTPS, and so does gh for the repository it works on. A fine-grained token with
           Contents: Read and write pushes; add Pull requests or Issues for gh to work with those. Each is the
           `setup-secrets` source `PASEO_GITHUB_TOKEN_<OWNER>` (upper case, `-` as `_`), typed in, and goes into the
-          Secret `paseo-github` under the name of the owner.
+          Secret `paseo-github` under the name of the owner. With `nix.enable`, Nix fetches `github:` inputs with them
+          too: the token of the owner of the repository, the first token for every other repository on GitHub. Nix
+          fetches `git+https:` and `git+ssh:` inputs on GitHub with git, which goes over HTTPS with the token of the
+          owner as well.
         '';
         type = lib.types.listOf (lib.types.strMatching "[A-Za-z0-9-]+");
         default = [ ];
         example = [ "nixos-homelab" ];
+      };
+      nixConfigFile = lib.mkOption {
+        description = "The file with the `access-tokens` of Nix for the tokens, which `nix.conf` includes, or null without tokens.";
+        type = lib.types.nullOr lib.types.str;
+        internal = true;
+        readOnly = true;
+        # Beside the tokens, named so no owner on GitHub can clash with it
+        default = if cfg.git.tokenOwners == [ ] then null else "${tokenDir}/${nixConfKey}";
       };
       user = {
         name = lib.mkOption {
@@ -220,12 +240,20 @@ in
           )
         ) cfg.git.tokenOwners
       );
+      # The tokens, and with Nix its configuration for them, derived here so it follows the tokens
       destinations = [
-        (hllib.setup-secrets.kubeSecretDestination pkgs {
+        (hllib.setup-secrets.clusterDestination pkgs {
           logPrefix = "Paseo (GitHub tokens)";
-          namespace = "paseo";
-          name = tokenSecret;
-          data = lib.genAttrs cfg.git.tokenOwners tokenSource;
+          requires = map tokenSource cfg.git.tokenOwners;
+          outputs = [ "kube:paseo/${tokenSecret}" ];
+          script = ''
+            ${lib.optionalString cfg.nix.enable ''
+              nix_conf="access-tokens = ${nixAccessTokens}"
+            ''}
+            setKubeSecret paseo ${tokenSecret} ${
+              lib.concatMapStrings (owner: "${owner} \"${tokenValue owner}\" ") cfg.git.tokenOwners
+            }${lib.optionalString cfg.nix.enable "${nixConfKey} \"$nix_conf\""}
+          '';
         })
       ];
     };

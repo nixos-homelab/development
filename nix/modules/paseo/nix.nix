@@ -27,6 +27,11 @@ let
     sandbox = false
     substituters = ${lib.concatStringsSep " " cfg.nix.substituters}
     trusted-public-keys = ${lib.concatStringsSep " " cfg.nix.trustedPublicKeys}
+    ${lib.optionalString (cfg.git.nixConfigFile != null) ''
+      # The GitHub tokens, from their Secret, so a new token counts without a restart. Missing until setup-secrets wrote
+      # them
+      !include ${cfg.git.nixConfigFile}
+    ''}
   '';
   # The paths of the image, a store path that refers to all of them, for the GC root
   imageRoots = pkgs.writeText "paseo-image-roots" (
