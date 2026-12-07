@@ -47,7 +47,11 @@ let
       while read -r path; do
         name=''${path#/nix/store/}
         [[ -e $store/$name ]] && continue
-        rm -rf "$store/.seed-$name"
+        # A store path is read-only, and so is what an earlier start copied of it before it stopped
+        if [[ -e $store/.seed-$name ]]; then
+          chmod -R u+w "$store/.seed-$name"
+          rm -rf "$store/.seed-$name"
+        fi
         cp -a "$path" "$store/.seed-$name"
         mv "$store/.seed-$name" "$store/$name"
         copied=$((copied + 1))
