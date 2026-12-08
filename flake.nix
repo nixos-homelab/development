@@ -111,7 +111,12 @@
                       }
                     ];
                     git = {
-                      tokenOwners = [ "nixos-homelab" ];
+                      tokens.nixos-homelab = [
+                        "ro"
+                        "rw"
+                      ];
+                      # A stand-in for a helper that picks from the tokens
+                      credentialHelper = lib.getExe pkgs.hello;
                       user = {
                         name = "Paseo";
                         email = "paseo@example.org";

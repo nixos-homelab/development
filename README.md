@@ -96,16 +96,17 @@ For the full list of module options, see [the documentation](https://nixos-homel
   `repositories` are GitHub repositories the agents work in, checked out
   under `~/Workspace` on the volume. Before the daemon starts, a container
   clones the missing ones and fetches the others, without touching a
-  working tree: no checkout, reset or merge. `git.tokenOwners` gives git
-  and gh a GitHub token per user or organization: git takes the token of
-  the owner of the repository it talks to, gh that of the repository it
-  works on (`-R`, else the remote `origin` of the checkout). Each token is
-  typed in, as `PASEO_GITHUB_TOKEN_<OWNER>` in `sudo setup-secrets` (upper
+  working tree: no checkout, reset or merge. `git.tokens` gives the pod
+  a read-only token, a read-write one or both per GitHub user or
+  organization. Each token is typed in, as
+  `PASEO_GITHUB_TOKEN_<OWNER>_<RO|RW>` in `sudo setup-secrets` (upper
   case, `-` as `_`), and lands in the Secret `paseo-github`, which the pod
-  mounts, so a new token needs no restart. A fine-grained token with
-  Contents: Read and write on the repositories of the owner pushes; give
-  it Pull requests and Issues for gh. `git.user` is the identity of the
-  commits.
+  mounts as `ro/<owner>` and `rw/<owner>` under `git.tokenDirectory`, so a
+  new token needs no restart. `git.credentialHelper` is the git credential
+  helper that picks from them, and `git.gh` the `gh` of the image, such
+  as a wrapper that sets `GH_TOKEN` the same way. Nix fetches with the
+  read-only token of each owner, else the read-write one. `git.user` is
+  the identity of the commits.
 
   ```nix
   homelab.paseo = {
@@ -115,7 +116,8 @@ For the full list of module options, see [the documentation](https://nixos-homel
         path = "homelab/development";
       }
     ];
-    git.tokenOwners = [ "nixos-homelab" ];
+    git.tokens.nixos-homelab = [ "ro" "rw" ];
+    git.credentialHelper = "/path/to/git-credential-helper";
     git.user = {
       name = "Paseo";
       email = "paseo@example.org";
