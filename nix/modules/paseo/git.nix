@@ -1,4 +1,4 @@
-# Checkouts in the home directory of the daemon, and GitHub tokens for git, gh and Nix
+# Checkouts in the home directory of the daemon, and GitHub tokens for git and gh
 { inputs, ... }:
 {
   lib,
@@ -14,8 +14,6 @@ let
   tokenSecret = "paseo-github";
   # Mounted as files, so a new token reaches git without a restart
   tokenDir = "/run/secrets/github";
-  # Each token: the setup-secrets source, its key in the Secret, where it is mounted, and its value in the script of
-  # the destination, which gets the sources as environment variables
   tokens = lib.concatLists (
     lib.mapAttrsToList (
       owner: kinds:
@@ -30,15 +28,12 @@ let
       }) (lib.unique kinds)
     ) cfg.git.tokens
   );
-  # The token of an owner for reading: the read-only one, else the read-write one
   readToken =
     owner:
     let
       own = lib.filter (t: t.owner == owner) tokens;
     in
     lib.findFirst (t: t.kind == "ro") (lib.head own) own;
-  # Nix picks the token whose `host/path` is the longest prefix of the repository: that of the owner, else that of the
-  # default owner for every other repository on GitHub, as anonymous requests have a low rate limit. Nix only fetches
   nixConfKey = "nix.conf";
   nixAccessTokens = lib.concatStringsSep " " (
     lib.optional (cfg.git.defaultOwner != null) "github.com=${(readToken cfg.git.defaultOwner).value}"
@@ -144,7 +139,7 @@ in
           read-write one (`rw`) or both. Each is the `setup-secrets` source `PASEO_GITHUB_TOKEN_<OWNER>_<RO|RW>` (upper
           case, `-` as `_`), typed in, and goes into the Secret `paseo-github`, mounted at
           `<tokenDirectory>/<ro|rw>/<owner>` (owner in lower case) for `credentialHelper` and `gh` to pick from. With
-          `nix.enable`, Nix fetches `github:` inputs with the read-only token of the owner of the repository, else its
+          `nix.enable`, Nix fetches `github:` inputs with the read-only token of the owner of the repository, else the
           read-write one, and with that of `defaultOwner` for every other repository on GitHub. Nix fetches `git+https:`
           and `git+ssh:` inputs on GitHub with git, over HTTPS with `credentialHelper`.
         '';
@@ -201,7 +196,6 @@ in
         type = lib.types.nullOr lib.types.str;
         internal = true;
         readOnly = true;
-        # Beside the tokens, named so it can't clash with them
         default = if cfg.git.tokens == { } then null else "${tokenDir}/${nixConfKey}";
       };
       user = {
@@ -281,7 +275,7 @@ in
           secretName = tokenSecret;
           # The pod starts without it, and gets the tokens once setup-secrets has written them
           optional = true;
-          # Keys can't hold a `/`: each token goes to `<kind>/<owner>`
+          # Keys can't hold a `/`
           items =
             map (t: { inherit (t) key path; }) tokens
             ++ lib.optional (cfg.nix.enable && tokens != [ ]) {

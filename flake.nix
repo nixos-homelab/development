@@ -115,7 +115,7 @@
                         "ro"
                         "rw"
                       ];
-                      # A stand-in for a helper that picks from the tokens
+                      # A stand-in
                       credentialHelper = lib.getExe pkgs.hello;
                       user = {
                         name = "Paseo";
