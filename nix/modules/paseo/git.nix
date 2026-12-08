@@ -24,21 +24,17 @@ let
         }_${lib.toUpper kind}";
         key = "${kind}.${lib.toLower owner}";
         path = "${kind}/${lib.toLower owner}";
-        value = "\${${source}:?}";
+        value = "\${${source}:-}";
       }) (lib.unique kinds)
     ) cfg.git.tokens
   );
+  # The read-only token of the owner, else the read-write one, else empty
   readToken =
     owner:
-    let
-      own = lib.filter (t: t.owner == owner) tokens;
-    in
-    lib.findFirst (t: t.kind == "ro") (lib.head own) own;
+    lib.foldr (t: rest: "\${${t.source}:-${rest}}") "" (
+      lib.filter (t: t.owner == owner) (lib.sortOn (t: if t.kind == "ro" then 0 else 1) tokens)
+    );
   nixConfKey = "nix.conf";
-  nixAccessTokens = lib.concatStringsSep " " (
-    lib.optional (cfg.git.defaultOwner != null) "github.com=${(readToken cfg.git.defaultOwner).value}"
-    ++ map (owner: "github.com/${owner}=${(readToken owner).value}") (lib.attrNames cfg.git.tokens)
-  );
   gitConfig = pkgs.writeTextDir "etc/gitconfig" (
     lib.generators.toGitINI (
       {
@@ -255,15 +251,30 @@ in
       destinations = [
         (hllib.setup-secrets.clusterDestination pkgs {
           logPrefix = "Paseo (GitHub tokens)";
-          requires = map (t: t.source) tokens;
+          # The TUI stores each token on its own, while the others may have no value yet
+          wants = map (t: t.source) tokens;
           outputs = [ "kube:paseo/${tokenSecret}" ];
           script = ''
+            fields=()
+            ${lib.concatMapStrings (t: ''
+              [[ -z ${t.value} ]] || fields+=(${t.key} "${t.value}")
+            '') tokens}
+            if (( ''${#fields[@]} == 0 )); then
+              echo "No GitHub token has a value yet"
+              exit 0
+            fi
             ${lib.optionalString cfg.nix.enable ''
-              nix_conf="access-tokens = ${nixAccessTokens}"
+              access_tokens=()
+              ${lib.concatMapStrings (owner: ''
+                [[ -z ${readToken owner} ]] || access_tokens+=("github.com/${owner}=${readToken owner}")
+              '') (lib.attrNames cfg.git.tokens)}
+              ${lib.optionalString (cfg.git.defaultOwner != null) ''
+                [[ -z ${readToken cfg.git.defaultOwner} ]] ||
+                  access_tokens=("github.com=${readToken cfg.git.defaultOwner}" "''${access_tokens[@]}")
+              ''}
+              (( ''${#access_tokens[@]} == 0 )) || fields+=(${nixConfKey} "access-tokens = ''${access_tokens[*]}")
             ''}
-            setKubeSecret paseo ${tokenSecret} ${
-              lib.concatMapStrings (t: "${t.key} \"${t.value}\" ") tokens
-            }${lib.optionalString cfg.nix.enable "${nixConfKey} \"$nix_conf\""}
+            setKubeSecret paseo ${tokenSecret} "''${fields[@]}"
           '';
         })
       ];
