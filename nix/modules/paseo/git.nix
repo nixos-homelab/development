@@ -42,6 +42,8 @@ let
           "git@github.com:"
           "ssh://git@github.com/"
         ];
+        # NFS leaves .nfs* files while an open file gets replaced, and the home volume may be NFS.
+        core.excludesFile = pkgs.writeText "paseo-git-excludes" ".nfs*\n";
       }
       // lib.optionalAttrs (cfg.git.credentialHelper != null) {
         credential."https://github.com" = {
