@@ -11,7 +11,18 @@ let
   cfg = config.homelab.paseo;
   inherit (cfg) home;
   repo = "${home}/Workspace/${cfg.beads.repository}";
-  db = "${repo}/.beads/beads.db";
+  beadsDir = "${repo}/.beads";
+  # Off the home volume: br installs a new database with renameat2(RENAME_NOREPLACE), which NFS rejects. A new pod
+  # starts with an empty one, and br builds the database again from issues.jsonl
+  dbDir = "/var/lib/beads";
+  db = "${dbDir}/beads.db";
+  # BD_DB moves the database for every br command, unlike BEADS_DB. br then looks for the graph and the JSONL next to
+  # the database, unless BEADS_DIR and BEADS_JSONL say where they are
+  env = {
+    BD_DB = db;
+    BEADS_DIR = beadsDir;
+    BEADS_JSONL = "${beadsDir}/issues.jsonl";
+  };
   # On each change of the JSONL or the layout of beads-graph, and every 5 minutes for what came while it ran. The
   # database and the SQLite journal change all the time and don't count
   sync = pkgs.writeShellApplication {
@@ -48,8 +59,8 @@ in
     package = lib.mkOption {
       description = ''
         br ([beads_rust](https://github.com/Dicklesworthstone/beads_rust)), built with the MCP server: on the PATH, and
-        `br serve` as the MCP server `beads` on the graph of `repository`, which `br` works on from any directory
-        (`BEADS_DB`). Unfree: allow it with `nixpkgs.config.allowUnfreePredicate`.
+        `br serve` as the MCP server `beads` on the graph of `repository`, which `br` works on from any directory.
+        Unfree: allow it with `nixpkgs.config.allowUnfreePredicate`.
       '';
       type = lib.types.nullOr lib.types.package;
       default = null;
@@ -72,18 +83,22 @@ in
   };
   config = lib.mkIf (cfg.enable && cfg.beads.repository != null) (
     lib.mkMerge [
+      {
+        homelab.paseo.imageEnvironment = env;
+        homelab.kubernetes.submodules.instances.paseo = {
+          args.container.volumeMounts.${dbDir}.name = "beads";
+          config.kubernetes.resources.deployments.paseo.spec.template.spec.volumes.beads.emptyDir = { };
+        };
+      }
       (lib.mkIf (cfg.beads.package != null) {
         homelab.paseo = {
           imageContents = [ cfg.beads.package ];
-          imageEnvironment.BEADS_DB = db;
           mcpServers.beads = {
             command = lib.getExe cfg.beads.package;
-            args = [
-              "serve"
-              "--db"
-              db
-            ];
-            env.RUST_LOG = "error";
+            args = [ "serve" ];
+            env = env // {
+              RUST_LOG = "error";
+            };
           };
         };
       })
@@ -101,6 +116,7 @@ in
             };
             volumeMounts = {
               ${home}.name = "data";
+              ${dbDir}.name = "beads";
               "/run/secrets/github" = {
                 name = "github-tokens";
                 readOnly = true;
