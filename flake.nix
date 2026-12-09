@@ -124,6 +124,7 @@
                     };
                     nix.enable = true;
                     grafana.enable = true;
+                    kubernetes.clusterRoles = [ "view" ];
                     mcpServers.hello.command = lib.getExe pkgs.hello;
                     claudeSettings.permissions.allow = [ "Bash(hello)" ];
                     homeFiles.".claude/CLAUDE.md" = pkgs.writeText "CLAUDE.md" "Hello";

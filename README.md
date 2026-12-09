@@ -144,6 +144,11 @@ For the full list of module options, see [the documentation](https://nixos-homel
   Grafana. Grafana takes those headers from whatever reaches it, so
   read-only holds by what the server sends.
 
+  `kubernetes.clusterRoles` binds these ClusterRoles to the ServiceAccount
+  `paseo`, whose token the pod mounts, puts kubectl in the image and lets
+  the pod reach the API server. kubectl signs in with the token, as no
+  kubeconfig is there.
+
   `beads.package` is br
   ([beads_rust](https://github.com/Dicklesworthstone/beads_rust)), for the
   graph in the checkout `beads.repository`: on the `PATH`, working on that

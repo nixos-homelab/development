@@ -321,6 +321,7 @@ in
     ./git.nix
     ./nix.nix
     ./grafana-mcp.nix
+    ./kubernetes.nix
     ./beads.nix
     ./logs.nix
     ./grafana.nix
