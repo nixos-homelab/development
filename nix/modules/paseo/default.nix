@@ -320,7 +320,7 @@ in
   ++ self.lib.importsApply [
     ./git.nix
     ./nix.nix
-    ./grafana-mcp.nix
+    ./mcp.nix
     ./kubernetes.nix
     ./beads.nix
     ./logs.nix

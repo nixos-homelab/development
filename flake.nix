@@ -83,6 +83,7 @@
             forgejo = importApply ./nix/modules/forgejo { inherit self inputs; };
             homepage = importApply ./nix/modules/homepage { inherit self inputs; };
             paseo-relay = importApply ./nix/modules/paseo-relay { inherit self inputs; };
+            mcp = importApply ./nix/modules/mcp { inherit self inputs; };
             paseo = importApply ./nix/modules/paseo { inherit self inputs; };
             paseo-web = importApply ./nix/modules/paseo-web { inherit self inputs; };
           };
@@ -123,7 +124,6 @@
                       };
                     };
                     nix.enable = true;
-                    grafana.enable = true;
                     kubernetes.clusterRoles = [ "view" ];
                     mcpServers.hello.command = lib.getExe pkgs.hello;
                     claudeSettings.permissions.allow = [ "Bash(hello)" ];
@@ -136,6 +136,13 @@
                     };
                   };
                   paseo-web.enable = true;
+                  # A stand-in for the server of a workload, here the forgejo one
+                  mcp.servers.forgejo = {
+                    running = true;
+                    package = pkgs.hello;
+                    service.port = 3000;
+                    secrets.HELLO_TOKEN.description = "Token of hello";
+                  };
                 };
               }
             ];

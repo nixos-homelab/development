@@ -29,6 +29,16 @@ For the full list of module options, see [the documentation](https://nixos-homel
   port 22 to Forgejo's built-in SSH server. An admin user is created at
   start, with a password `setup-secrets` generates into the Secret
   `forgejo-secrets` (`ADMIN_PASSWORD`).
+- **mcp**: `homelab.mcp.servers`, the MCP servers of the workloads. Each
+  workload module declares its own, whether the workload runs in the
+  configuration or not, and each agent host runs those of the workloads
+  it reaches: the `paseo` module here, an agent sandbox elsewhere. A
+  server is a stdio package that reaches its workload at
+  `HOMELAB_MCP_URL`, signs in as `HOMELAB_MCP_USER` where the workload
+  trusts a user name, and reads its `secrets` from environment variables
+  of those names. Each host has credentials of its own. `running` says
+  whether the workload runs in the configuration, `service` is where it
+  answers and `egress` the policy that lets a pod reach it.
 - **paseo-relay**: the [Paseo relay](https://github.com/getpaseo/paseo-relay),
   built from a pinned commit, as one node, behind the Service `paseo-relay`
   on port 4000, plain WebSocket: Paseo encrypts end to end. In the cluster,
@@ -138,11 +148,12 @@ For the full list of module options, see [the documentation](https://nixos-homel
   shares one process namespace, so store paths that running processes use
   stay too.
 
-  `grafana.enable` gives the agents the MCP server of Grafana
-  (mcp-grafana) with the read tools only, signed in as the Viewer `paseo`
-  through the login headers Grafana trusts, and lets the pod reach
-  Grafana. Grafana takes those headers from whatever reaches it, so
-  read-only holds by what the server sends.
+  The agents get the MCP servers in `homelab.mcp.servers` (see **mcp**) of
+  the workloads that run in the configuration, signed in as `paseo`
+  where the workload trusts a user name, and the pod may reach those
+  workloads. Each credential of a server is typed in as `PASEO_<NAME>` in
+  `sudo setup-secrets` and reaches the server as the environment
+  variable `<NAME>`.
 
   `kubernetes.clusterRoles` binds these ClusterRoles to the ServiceAccount
   `paseo`, whose token the pod mounts, puts kubectl in the image and lets
