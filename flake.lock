@@ -35,11 +35,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1794962771,
-        "narHash": "sha256-T7k0KvX3fWH+syQtSXYcCFTDcIdO/L4brpQM3ASFiVs=",
+        "lastModified": 1796801812,
+        "narHash": "sha256-5HkOWIlWT+6VPoSlSUopMTnLyOcSZ4jr43ja6K0sQ/E=",
         "owner": "andsens",
         "repo": "nix-docs",
-        "rev": "2ebc48e609dd1d9252e07f9e210bc9ab01129a34",
+        "rev": "1c85646d574401064ec46b056ce9938e76e69dc5",
         "type": "github"
       },
       "original": {
