@@ -31,7 +31,7 @@ in
       for = "0s";
       range = 900;
       severity = "warning";
-      summary = "The Paseo relay refused or closed {{ $values.B.Value }} connections in 15 minutes, at the connection limit or under memory pressure";
+      summary = "The Paseo relay refused or closed {{ printf `%.0f` $values.B.Value }} connections in 15 minutes, at the connection limit or under memory pressure";
       dashboardUid = "workload";
     };
   };
