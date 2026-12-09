@@ -151,9 +151,9 @@ For the full list of module options, see [the documentation](https://nixos-homel
   The agents get the MCP servers in `homelab.mcp.servers` (see **mcp**) of
   the workloads that run in the configuration, signed in as `paseo`
   where the workload trusts a user name, and the pod may reach those
-  workloads. Each credential of a server is typed in as `PASEO_<NAME>` in
-  `sudo setup-secrets` and reaches the server as the environment
-  variable `<NAME>`.
+  workloads. Each credential of a server is typed in under its own name
+  in `sudo setup-secrets` and reaches the server as the environment
+  variable of that name.
 
   `kubernetes.clusterRoles` binds these ClusterRoles to the ServiceAccount
   `paseo`, whose token the pod mounts, puts kubectl in the image and lets

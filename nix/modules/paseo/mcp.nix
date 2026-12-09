@@ -11,7 +11,6 @@ let
   hllib = inputs.homelab-shared.lib;
   servers = lib.filterAttrs (_: s: s.running) config.homelab.mcp.servers;
   secrets = lib.concatMapAttrs (_: s: s.secrets) servers;
-  source = name: "PASEO_${name}";
 in
 {
   imports = [ self.nixosModules.mcp ];
@@ -26,11 +25,11 @@ in
           HOMELAB_MCP_USER = "paseo";
         };
       }) servers;
-      environmentSecrets = lib.mapAttrs (name: _: source name) secrets;
+      environmentSecrets = lib.mapAttrs (name: _: name) secrets;
     };
     setup-secrets.sources = lib.mapAttrs' (
       name: secret:
-      lib.nameValuePair (source name) (
+      lib.nameValuePair name (
         hllib.setup-secrets.kubeSecretSource pkgs {
           description = "${secret.description}, for the Paseo daemon";
           namespace = "paseo";
