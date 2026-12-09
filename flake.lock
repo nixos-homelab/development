@@ -180,6 +180,7 @@
         "flake-parts": [
           "flake-parts"
         ],
+        "homelab-development": [],
         "homelab-shared": [
           "homelab-shared"
         ],
@@ -200,11 +201,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796594898,
-        "narHash": "sha256-Zrz+0M753cVACz/0afbl/vnVvMr1pQy5LWNsFgBscMM=",
+        "lastModified": 1796846554,
+        "narHash": "sha256-KE7H+zH58ssQKecapqyFOe++c2Axml7NlhGKfJ9HlPQ=",
         "owner": "nixos-homelab",
         "repo": "monitoring",
-        "rev": "feb29db606e294535493f5185eefbb7511027107",
+        "rev": "826e9763f18c22b2f2aaa4f4796df78e38f67958",
         "type": "github"
       },
       "original": {

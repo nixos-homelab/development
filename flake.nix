@@ -42,6 +42,7 @@
       inputs.homelab-shared.follows = "homelab-shared";
       inputs.homelab-storage.follows = "homelab-storage";
       inputs.docs.follows = "docs";
+      inputs.homelab-development.follows = "";
     };
     # The daemon and CLI of the paseo module, at the version of the desktop app it pairs with
     paseo = {
