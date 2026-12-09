@@ -67,6 +67,9 @@ in
           imagePullPolicy = "Never";
           env.PASEO_RELAY_HOST.value = "::";
           env.PASEO_RELAY_PORT.value = toString port;
+          # Replaces the guard on the host's MemAvailable, which leaves out the ZFS ARC: with the ARC full the relay
+          # saw a few percent free and stayed unready
+          env.PASEO_RELAY_MEMORY_WATERMARK_BYTES.value = toString (512 * 1024 * 1024);
           livenessProbe.httpGet = {
             path = "/health";
             port = "relay";
