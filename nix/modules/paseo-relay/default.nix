@@ -56,8 +56,8 @@ in
   ];
   config = lib.mkIf cfg.enable {
     homelab.cluster.images = [ image ];
-    # No Gateway of its own and no worldPorts: pods labeled `cluster.local/paseo-relay-egress: allow` reach the Service,
-    # clients outside the cluster come through the Gateway of paseo-web, which routes the WebSocket path here
+    # No Gateway of its own: pods labeled `cluster.local/paseo-relay-egress: allow` reach the Service, clients outside
+    # the cluster come through the Gateway of paseo-web, which routes the WebSocket path here
     homelab.kubernetes.submodules.instances.paseo-relay = {
       submodule = "workload";
       args = {

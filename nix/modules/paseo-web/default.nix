@@ -123,7 +123,10 @@ in
     };
     # The relay admits the Gateway, and lets the HTTPRoute of the app, in another namespace, name its Service
     homelab.kubernetes.submodules.instances.paseo-relay = lib.mkIf routeRelay {
-      args.allowIngress = [ "gateway" ];
+      args.ports.relay.from = [
+        "pods"
+        "gateway"
+      ];
       config.kubernetes.resources.referenceGrants.paseo-web = {
         metadata.labels."app.kubernetes.io/name" = "paseo-relay";
         spec = {
