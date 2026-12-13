@@ -46,7 +46,7 @@
     };
     # The daemon and CLI of the paseo module, at the version of the desktop app it pairs with
     paseo = {
-      url = "github:getpaseo/paseo/v0.19.2";
+      url = "github:getpaseo/paseo/v0.20.3";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     docs = {
