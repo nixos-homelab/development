@@ -231,8 +231,7 @@ in
       };
       config.kubernetes.resources = {
         configMaps.forgejo.data."app.ini" = appIni;
-        # Over the 1Gi the workload submodule sets, under a lib.mkForce of the configuration
-        persistentVolumeClaims.forgejo.spec.resources.requests.storage = lib.mkOverride 99 "10Gi";
+        persistentVolumeClaims.forgejo.spec.resources.requests.storage = lib.mkDefault "10Gi";
         deployments.forgejo.spec.template.spec.volumes = {
           config.configMap.name = "forgejo";
           secrets.secret.secretName = "forgejo-secrets";

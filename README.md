@@ -38,8 +38,7 @@ For the full list of module options, see [the documentation](https://nixos-homel
       ADMIN_USERNAME.value = "admin";
       ADMIN_EMAIL.value = "admin@example.org";
     };
-    config.kubernetes.resources.persistentVolumeClaims.forgejo.spec.resources.requests.storage =
-      lib.mkForce "50Gi";
+    config.kubernetes.resources.persistentVolumeClaims.forgejo.spec.resources.requests.storage = "50Gi";
   };
   ```
 - **mcp**: `homelab.mcp.servers`, the MCP servers of the workloads. Each
@@ -83,7 +82,7 @@ For the full list of module options, see [the documentation](https://nixos-homel
     };
     config.kubernetes.resources = {
       deployments.paseo.spec.template.spec.hostname = "homelab";
-      persistentVolumeClaims.paseo.spec.resources.requests.storage = lib.mkForce "20Gi";
+      persistentVolumeClaims.paseo.spec.resources.requests.storage = "20Gi";
     };
   };
   ```

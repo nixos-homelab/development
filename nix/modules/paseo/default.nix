@@ -404,8 +404,7 @@ in
         };
       };
       config.kubernetes.resources = {
-        # Over the 1Gi the workload submodule sets, under a lib.mkForce of the configuration
-        persistentVolumeClaims.paseo.spec.resources.requests.storage = lib.mkOverride 99 "5Gi";
+        persistentVolumeClaims.paseo.spec.resources.requests.storage = lib.mkDefault "5Gi";
         deployments.paseo.spec.template.spec = {
           hostname = lib.mkDefault "paseo";
           volumes.tmp.emptyDir = { };
