@@ -27,8 +27,21 @@ For the full list of module options, see [the documentation](https://nixos-homel
   `homelab-storage`, local accounts only and registration closed. The web UI
   and SSH share the address of its Gateway: HTTPS on 443, git over SSH on
   port 22 to Forgejo's built-in SSH server. An admin user is created at
-  start, with a password `setup-secrets` generates into the Secret
-  `forgejo-secrets` (`ADMIN_PASSWORD`).
+  start, `forgejo-admin` with the address `forgejo-admin@<domain>`, and a
+  password `setup-secrets` generates into the Secret `forgejo-secrets`
+  (`ADMIN_PASSWORD`). The data is on a volume of 10Gi. Name, address and
+  size are set on the instance:
+
+  ```nix
+  homelab.kubernetes.submodules.instances.forgejo = {
+    args.container.env = {
+      ADMIN_USERNAME.value = "admin";
+      ADMIN_EMAIL.value = "admin@example.org";
+    };
+    config.kubernetes.resources.persistentVolumeClaims.forgejo.spec.resources.requests.storage =
+      lib.mkForce "50Gi";
+  };
+  ```
 - **mcp**: `homelab.mcp.servers`, the MCP servers of the workloads. Each
   workload module declares its own, whether the workload runs in the
   configuration or not, and each agent host runs those of the workloads
@@ -47,17 +60,33 @@ For the full list of module options, see [the documentation](https://nixos-homel
   module is enabled too.
 - **paseo**: a headless [Paseo](https://paseo.sh) daemon for scheduled
   Claude Code agents, with the `claude` CLI in its image and its home
-  directory (`~/.paseo`, `~/.claude`) on a volume. It has no ingress:
-  clients reach it only through a Paseo relay, by default the Service
-  `paseo-relay` in the namespace `paseo-relay`. The pairing links carry
+  directory (`~/.paseo`, `~/.claude`) on a volume of 5Gi. It has no
+  ingress: clients reach it only through a Paseo relay, by default the
+  Service `paseo-relay` in the namespace `paseo-relay` (the environment
+  variable `PASEO_RELAY_ENDPOINT`). The pairing links carry
   `homelab.paseo.relay.publicEndpoint`, the address clients reach the
   relay at: the `hostname` of `paseo-web` on port 443, over TLS, when
-  `paseo-relay` and `paseo-web` are enabled, to set otherwise. They open
-  the web app of `paseo-web` when that module is enabled (`appBaseUrl`),
-  else `https://app.paseo.sh`. Its pods may reach the relay and the
-  internet, for the Anthropic API. Clients show the daemon under the
-  hostname of its pod, `homelab.paseo.hostname` (`paseo` by default),
-  which stays the same across rollouts.
+  `paseo-relay` and `paseo-web` are enabled, to set otherwise
+  (`PASEO_RELAY_PUBLIC_USE_TLS` follows `relay.useTls` then). They open
+  the web app of `paseo-web` when that module is enabled
+  (`PASEO_APP_BASE_URL`), else `https://app.paseo.sh`. Its pods may reach
+  the relay and the internet, for the Anthropic API. Clients show the
+  daemon under the hostname of its pod, `paseo` by default, which stays
+  the same across rollouts. These are set on the instance:
+
+  ```nix
+  homelab.kubernetes.submodules.instances.paseo = {
+    args.container.env = {
+      PASEO_RELAY_ENDPOINT.value = "relay.example.org:4000";
+      PASEO_RELAY_PUBLIC_USE_TLS.value = "true";
+      PASEO_APP_BASE_URL.value = "https://paseo.example.org";
+    };
+    config.kubernetes.resources = {
+      deployments.paseo.spec.template.spec.hostname = "homelab";
+      persistentVolumeClaims.paseo.spec.resources.requests.storage = lib.mkForce "20Gi";
+    };
+  };
+  ```
 
   `settings` goes into `~/.paseo/config.json` at each start, merged over
   what is there, with the keys of
@@ -92,12 +121,13 @@ For the full list of module options, see [the documentation](https://nixos-homel
   homelab.paseo.environmentSecrets.GHOSTFOLIO_TOKEN = "GHOSTFOLIO_TOKEN";
   ```
 
-  `allowEgress` lets the daemon and its agents reach apps in the cluster
-  besides the relay, by the names of their egress policies, such as
-  `[ "ghostfolio" ]` for the Ghostfolio API at
-  `http://ghostfolio.ghostfolio:3333`. The image has Paseo, Claude Code
-  and the usual command line tools (bash, coreutils, findutils, grep, sed,
-  awk, curl, jq, ripgrep, git, gh and more, listed at `extraPackages`);
+  `homelab.kubernetes.submodules.instances.paseo.args.allowEgress` lets
+  the daemon and its agents reach apps in the cluster besides the relay,
+  by the names of their egress policies, such as `[ "ghostfolio" ]` for
+  the Ghostfolio API at `http://ghostfolio.ghostfolio:3333`. The image has
+  Paseo, Claude Code and the usual command line tools (bash, coreutils,
+  findutils, grep, sed, awk, curl, jq, ripgrep, git, gh and more, listed
+  at `extraPackages`);
   `extraPackages` adds tools the agents call, such as `[ pkgs.python3 ]`.
   `mcpServers` goes into `mcpServers` of `~/.claude.json` at each start,
   replacing servers of the same name, and `homeFiles` links files into

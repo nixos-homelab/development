@@ -234,15 +234,6 @@ in
       default = { };
       example = lib.literalExpression "{ features.dictation.enabled = false; }";
     };
-    hostname = lib.mkOption {
-      description = ''
-        Hostname of the pod. The daemon reports it to clients as the name of the host, so a fixed one keeps the label
-        when a rollout replaces the pod, whose name would otherwise be the hostname.
-      '';
-      type = lib.types.str;
-      default = "paseo";
-      example = "nas";
-    };
     environmentSecrets = lib.mkOption {
       description = ''
         Environment variables of the daemon, which its agents inherit, by name: the `setup-secrets` source each value
@@ -255,40 +246,9 @@ in
         GHOSTFOLIO_TOKEN = "GHOSTFOLIO_TOKEN";
       };
     };
-    allowEgress = lib.mkOption {
-      description = ''
-        Apps the pods of the daemon may reach besides the relay and the internet, by the names of their egress
-        policies: services in the cluster its agents use, such as `ghostfolio`.
-      '';
-      type = lib.types.listOf lib.types.str;
-      default = [ ];
-      example = [ "ghostfolio" ];
-    };
-    storage = lib.mkOption {
-      description = "Size of the volume with the home directory of the daemon: the state of Paseo (`~/.paseo`) and of Claude Code (`~/.claude`), and the checkouts of the agents.";
-      type = lib.types.str;
-      default = "5Gi";
-    };
-    appBaseUrl = lib.mkOption {
-      description = ''
-        URL of the Paseo web app the pairing links of the daemon open (`<appBaseUrl>/#offer=...`). Null leaves it to
-        Paseo: `app.baseUrl` of `~/.paseo/config.json`, else `https://app.paseo.sh`.
-      '';
-      type = lib.types.nullOr lib.types.str;
-      default = if web.enable or false then "https://${web.hostname}" else null;
-      defaultText = lib.literalExpression ''
-        if config.homelab.paseo-web.enable then "https://''${config.homelab.paseo-web.hostname}" else null
-      '';
-      example = "https://paseo.example.org";
-    };
     relay = {
-      endpoint = lib.mkOption {
-        description = "`host:port` of the relay the daemon connects to.";
-        type = lib.types.str;
-        default = "paseo-relay.paseo-relay:4000";
-      };
       useTls = lib.mkOption {
-        description = "Whether the daemon connects to `endpoint` over TLS.";
+        description = "Whether the daemon connects to the relay over TLS.";
         type = lib.types.bool;
         default = false;
       };
@@ -303,14 +263,6 @@ in
             null
         '';
         example = "paseo.example.org:443";
-      };
-      publicUseTls = lib.mkOption {
-        description = "Whether clients connect to `publicEndpoint` over TLS.";
-        type = lib.types.bool;
-        default = gatewayRelay || cfg.relay.useTls;
-        defaultText = lib.literalExpression ''
-          config.homelab.paseo-relay.enable && config.homelab.paseo-web.enable || config.homelab.paseo.relay.useTls
-        '';
       };
     };
   };
@@ -408,8 +360,7 @@ in
         allowEgress = [
           "paseo-relay"
           "internet"
-        ]
-        ++ cfg.allowEgress;
+        ];
         dataPath = home;
         container = {
           inherit (cfg) image;
@@ -432,13 +383,17 @@ in
               optional = true;
             };
             PASEO_RELAY_ENABLED.value = "true";
-            PASEO_RELAY_ENDPOINT.value = cfg.relay.endpoint;
+            PASEO_RELAY_ENDPOINT.value = lib.mkDefault "paseo-relay.paseo-relay:4000";
             PASEO_RELAY_USE_TLS.value = lib.boolToString cfg.relay.useTls;
             PASEO_RELAY_PUBLIC_ENDPOINT.value = lib.mkIf (
               cfg.relay.publicEndpoint != null
             ) cfg.relay.publicEndpoint;
-            PASEO_RELAY_PUBLIC_USE_TLS.value = lib.boolToString cfg.relay.publicUseTls;
-            PASEO_APP_BASE_URL.value = lib.mkIf (cfg.appBaseUrl != null) cfg.appBaseUrl;
+            PASEO_RELAY_PUBLIC_USE_TLS.value = lib.mkDefault (
+              lib.boolToString (gatewayRelay || cfg.relay.useTls)
+            );
+            PASEO_APP_BASE_URL = lib.mkIf (web.enable or false) {
+              value = lib.mkDefault "https://${web.hostname}";
+            };
           };
           startupProbe = listening // {
             periodSeconds = 5;
@@ -449,9 +404,10 @@ in
         };
       };
       config.kubernetes.resources = {
-        persistentVolumeClaims.paseo.spec.resources.requests.storage = lib.mkForce cfg.storage;
+        # Over the 1Gi the workload submodule sets, under a lib.mkForce of the configuration
+        persistentVolumeClaims.paseo.spec.resources.requests.storage = lib.mkOverride 99 "5Gi";
         deployments.paseo.spec.template.spec = {
-          inherit (cfg) hostname;
+          hostname = lib.mkDefault "paseo";
           volumes.tmp.emptyDir = { };
         };
       };

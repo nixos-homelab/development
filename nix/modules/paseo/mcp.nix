@@ -15,8 +15,10 @@ in
 {
   imports = [ self.nixosModules.mcp ];
   config = lib.mkIf cfg.enable {
+    homelab.kubernetes.submodules.instances.paseo.args.allowEgress = lib.mapAttrsToList (
+      _: s: s.egress
+    ) servers;
     homelab.paseo = {
-      allowEgress = lib.mapAttrsToList (_: s: s.egress) servers;
       imageContents = lib.mapAttrsToList (_: s: s.package) servers;
       mcpServers = lib.mapAttrs (_: s: {
         command = lib.getExe s.package;
