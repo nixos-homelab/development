@@ -23,8 +23,8 @@ let
     BEADS_DIR = beadsDir;
     BEADS_JSONL = "${beadsDir}/issues.jsonl";
   };
-  # On each change of the JSONL or the layout of beads-graph, and every 5 minutes for what came while it ran. The
-  # database and the SQLite journal change all the time and don't count
+  # On each change of the JSONL, and every 5 minutes for what came while it ran. The database and the SQLite journal
+  # change all the time and don't count
   sync = pkgs.writeShellApplication {
     name = "paseo-beads-sync";
     runtimeInputs = [
@@ -40,11 +40,9 @@ let
           sleep 300
           continue
         fi
-        watch=("$repo/.beads")
-        [[ ! -d $repo/.beads/graph ]] || watch+=("$repo/.beads/graph")
         status=0
         inotifywait -qq -t 300 -e close_write,moved_to,create,delete \
-          --include '/(issues\.jsonl|graph/[^/]+\.json)$' "''${watch[@]}" || status=$?
+          --include '/issues\.jsonl$' "$repo/.beads" || status=$?
         # 2 is the timeout
         if (( status == 1 )); then
           sleep 60
@@ -74,7 +72,7 @@ in
     syncPackage = lib.mkOption {
       description = ''
         What commits and pushes the graph of `repository`, run by a container beside the daemon with the checkout as
-        the only argument, each time `.beads/issues.jsonl` or a file in `.beads/graph` changes, and every 5 minutes.
+        the only argument, each time `.beads/issues.jsonl` changes, and every 5 minutes.
         Null runs none.
       '';
       type = lib.types.nullOr lib.types.package;

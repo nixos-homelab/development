@@ -194,8 +194,8 @@ For the full list of module options, see [the documentation](https://nixos-homel
   graph in the checkout `beads.repository`: on the `PATH`, working on that
   graph from any directory, and as the MCP server `beads`.
   `beads.syncPackage` commits and pushes the graph: a container runs it
-  with the checkout as argument whenever `.beads/issues.jsonl` or a file
-  in `.beads/graph` changes, and every 5 minutes.
+  with the checkout as argument whenever `.beads/issues.jsonl` changes,
+  and every 5 minutes.
 
   Pair a client with the link `kubectl -n paseo exec deploy/paseo --
   paseo daemon pair` prints. `claude-code` is unfree: allow it in
