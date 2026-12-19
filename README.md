@@ -212,6 +212,9 @@ For the full list of module options, see [the documentation](https://nixos-homel
   `/metrics`) stay inside the cluster. On start the app also tries a
   daemon at `localhost:6767`, which turns it away unless its
   `daemon.cors.allowedOrigins` lists the origin of the app.
+- **homepage**: the layout of the Development section of homepage
+  (`homelab.homepage.sections.Development`), against the homepage contract
+  of `homelab-shared`.
 
 ## Monitoring
 

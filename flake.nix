@@ -92,18 +92,14 @@
         perSystem =
           { pkgs, lib, ... }:
           let
-            # Every module of this flake on
-            testModules = lib.attrValues self.nixosModules ++ [
-              inputs.homelab-monitoring.nixosModules.alloy
+            # Every module of this flake on, with the PostgreSQL that Forgejo asserts on
+            workloads = lib.attrValues self.nixosModules ++ [
               inputs.homelab-storage.nixosModules.postgresql
               {
                 nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "claude-code";
                 homelab = {
-                  # Evaluates the metrics parts of the modules, off with Alloy
-                  alloy.enable = true;
                   postgresql.enable = true;
                   forgejo.enable = true;
-                  homepage.enable = true;
                   paseo-relay.enable = true;
                   paseo = {
                     enable = true;
@@ -149,6 +145,17 @@
                 };
               }
             ];
+            # The same with Alloy and homepage on
+            testModules = workloads ++ [
+              inputs.homelab-monitoring.nixosModules.alloy
+              {
+                homelab = {
+                  # Evaluates the metrics parts of the modules, off with Alloy
+                  alloy.enable = true;
+                  homepage.enable = true;
+                };
+              }
+            ];
             # A whole configuration with Grafana and Loki on, to have the alert rules and dashboards
             withGrafana =
               (inputs.nixpkgs.lib.nixosSystem {
@@ -183,6 +190,63 @@
               inherit pkgs;
               modules = testModules;
             };
+            # The workloads of this flake with the contracts of homepage, Alloy, Grafana, Loki and Mimir and none of their
+            # implementations; the PostgreSQL and Redis implementations only where a workload asserts on their presence.
+            # The manifests as `manifests` checks them, none of the five present, nothing deployed for Alloy to scrape
+            checks.without-providers =
+              let
+                providers = [
+                  "alloy"
+                  "grafana"
+                  "homepage"
+                  "loki"
+                  "mimir"
+                ];
+                inherit
+                  (inputs.nixpkgs.lib.nixosSystem {
+                    modules =
+                      lib.attrValues (lib.removeAttrs inputs.homelab-shared.nixosModules [ "homepage" ])
+                      ++ workloads
+                      ++ map (p: inputs.homelab-monitoring.nixosModules."${p}-contract") [
+                        "alloy"
+                        "grafana"
+                        "loki"
+                        "mimir"
+                      ]
+                      ++ [
+                        inputs.homelab-shared.nixosModules.homepage-contract
+                        inputs.homelab-shared.lib.checks.fixture
+                        { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
+                      ];
+                  })
+                  config
+                  ;
+                present = lib.filter (p: config.homelab.${p}.present) providers;
+              in
+              assert lib.assertMsg (present == [ ]) "Present without an implementation: ${toString present}";
+              pkgs.runCommand "without-providers"
+                {
+                  nativeBuildInputs = [ pkgs.yq-go ];
+                  manifests = inputs.homelab-shared.lib.checks.manifests {
+                    inherit pkgs config;
+                    name = "without-providers";
+                  };
+                }
+                ''
+                  # The cert-manager release serves its metrics whether or not anything scrapes them
+                  scraped=$(yq e -N '(.items[]? // .)
+                    | select(.kind == "ServiceMonitor" or .kind == "PodMonitor"
+                      or (.kind == "Service" and ([.spec.ports[]? | select(.name // "" | test("metrics"))] | length > 0))
+                      or ([.. | select(tag == "!!map") | select(has("image") and (.name | tag == "!!str"))
+                        | select(.name | test("exporter"))] | length > 0))
+                    | (.metadata.namespace // "") + "/" + .kind + "/" + .metadata.name' ${config.homelab.cluster.payload}/*.yaml \
+                    | grep -v '^cert-manager/' || true)
+                  if [[ -n $scraped ]]; then
+                    printf "Deployed for Alloy to scrape:\n%s\n" "$scraped" >&2
+                    exit 1
+                  fi
+                  touch $out
+                '';
             # The parsers of the workloads of this flake on their examples, through the pinned Alloy and Loki
             checks.logs = inputs.homelab-monitoring.lib.logs.check {
               inherit pkgs;
@@ -217,6 +281,7 @@
                 prefixGroups = {
                   forgejo = [ "homelab.forgejo" ];
                   homepage = [ "homelab.homepage.sections" ];
+                  mcp = [ "homelab.mcp" ];
                   paseo-relay = [ "homelab.paseo-relay" ];
                   paseo = [ "homelab.paseo" ];
                   paseo-web = [ "homelab.paseo-web" ];
