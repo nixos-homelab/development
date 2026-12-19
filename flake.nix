@@ -136,24 +136,11 @@
               }
             ];
             # What the fixture of shared sets options of
-            fixtureModules = [
-              inputs.homelab-shared.nixosModules.k3s
-              # Dead once the flip of shared has landed: the fixture then sets no options of cert-manager
-              inputs.homelab-shared.nixosModules.cert-manager
-              { homelab.cert-manager.enable = false; }
-            ];
-            # The same with Alloy and homepage on
+            fixtureModules = [ inputs.homelab-shared.nixosModules.k3s ];
+            # The same with Alloy and homepage
             testModules = workloads ++ [
               inputs.homelab-monitoring.nixosModules.alloy
               inputs.homelab-shared.nixosModules.homepage
-              {
-                homelab = {
-                  # Evaluates the metrics parts of the modules, off with Alloy
-                  alloy.enable = true;
-                  # Dead once the flip of shared has landed: homepage is on where it is imported
-                  homepage.enable = true;
-                };
-              }
             ];
             # A whole configuration with Grafana and Loki on, to have the alert rules and dashboards
             withGrafana =
@@ -168,12 +155,6 @@
                   ++ [
                     inputs.homelab-shared.lib.checks.fixture
                     { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
-                    {
-                      homelab = {
-                        grafana.enable = true;
-                        loki.enable = true;
-                      };
-                    }
                   ];
               }).config;
           in
