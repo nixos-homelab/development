@@ -22,21 +22,8 @@
         );
     in
     {
-      options.homelab.paseo.alerts.enable = lib.mkOption {
-        description = "Whether Grafana alerts on the logs of the daemon: off the relay, a crash of the worker, schedules failing.";
-        type = lib.types.bool;
-        default =
-          config.homelab.paseo.enable
-          && config.homelab.alloy.present
-          && config.homelab.alloy.logs.enable
-          && config.homelab.loki.present
-          && config.homelab.grafana.alerting.enable;
-        defaultText = lib.literalExpression ''
-          config.homelab.paseo.enable && config.homelab.alloy.present && config.homelab.alloy.logs.enable && config.homelab.loki.present && config.homelab.grafana.alerting.enable
-        '';
-      };
-      config = lib.mkIf cfg.alerts.enable {
-        homelab.grafana.alerting.groups.paseo.rules = {
+      config = lib.mkIf (cfg.enable && config.homelab.alloy.present) {
+        homelab.grafana.alerting.groups.paseo.rules = lib.optionalAttrs (config.homelab.alloy.logs.enable && config.homelab.loki.present) {
           # The control connection retries at most every 30 s, each failure logged, and logs each success: failures and no
           # success in 10 minutes. A relay restart reconnects within seconds
           off-relay = rule {

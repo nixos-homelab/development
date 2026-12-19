@@ -11,20 +11,7 @@
       j = ''namespace="paseo-relay"'';
     in
     {
-      options.homelab.paseo-relay.alerts.enable = lib.mkOption {
-        description = "Whether Grafana alerts when the relay turns away or drops connections for capacity or memory pressure.";
-        type = lib.types.bool;
-        default =
-          config.homelab.paseo-relay.enable
-          && config.homelab.paseo-relay.metrics.enable
-          && config.homelab.alloy.present
-          && config.homelab.grafana.alerting.enable;
-        defaultText = lib.literalExpression ''
-          config.homelab.paseo-relay.enable && config.homelab.paseo-relay.metrics.enable && config.homelab.alloy.present
-          && config.homelab.grafana.alerting.enable
-        '';
-      };
-      config = lib.mkIf cfg.alerts.enable {
+      config = lib.mkIf (cfg.enable && cfg.metrics.enable) {
         homelab.grafana.alerting.groups.paseo-relay.rules.shedding = g.alert {
           title = "Paseo relay shedding connections";
           query = "sum(increase(paseo_relay_connection_rejections_total{${j}}[15m]) + increase(paseo_relay_memory_pressure_disconnects_total{${j}}[15m]))";

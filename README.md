@@ -228,12 +228,12 @@ With the Alloy, Loki and Grafana modules of `homelab-monitoring` enabled:
   row with them: whether it admits new connections, open WebSockets and
   sessions, traffic, connections turned away or dropped, and delivery wait.
   Grafana alerts when the relay refuses or closes connections at the
-  connection limit or under memory pressure (`alerts.enable`). Its logs (the
+  connection limit or under memory pressure. Its logs (the
   Elixir Logger, with the crash reports of a failed boot) are parsed into
   level and message.
 - **paseo**: the daemon serves no metrics. Its logs (pino JSON from the
   worker, plain lines from the supervisor) are parsed into level, message,
-  module and error, and Grafana alerts on them (`alerts.enable`): the daemon
+  module and error, and Grafana alerts on them: the daemon
   off the relay without getting back on, a crash of the worker (the
   supervisor restarts it inside the container, out of sight of the restart
   alerts of `homelab-monitoring`), and schedules failing to run.

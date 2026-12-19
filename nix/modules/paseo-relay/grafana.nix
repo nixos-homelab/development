@@ -17,23 +17,11 @@
       };
     in
     {
-      options.homelab.paseo-relay.grafana.enable = lib.mkOption {
-        description = "Whether the Workload dashboard has the row of the relay.";
-        type = lib.types.bool;
-        default =
-          config.homelab.paseo-relay.enable
-          && config.homelab.paseo-relay.metrics.enable
-          && config.homelab.alloy.present
-          && config.homelab.grafana.present;
-        defaultText = lib.literalExpression ''
-          config.homelab.paseo-relay.enable && config.homelab.paseo-relay.metrics.enable && config.homelab.alloy.present && config.homelab.grafana.present
-        '';
-      };
       config = lib.mkMerge [
         {
           homelab.grafana.home.areas.development.namespaces = lib.mkIf cfg.enable [ "paseo-relay" ];
         }
-        (lib.mkIf cfg.grafana.enable {
+        (lib.mkIf (cfg.enable && cfg.metrics.enable) {
           homelab.grafana.drilldown.rows.paseo-relay = {
             workload = "paseo-relay";
             row = g.row { title = "Paseo relay"; } (
