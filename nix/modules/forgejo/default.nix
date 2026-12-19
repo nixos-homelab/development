@@ -140,7 +140,9 @@ in
         inputs.setup-secrets.nixosModules.default
       ];
       options.homelab.forgejo = {
-        enable = lib.mkEnableOption "Forgejo";
+        enable = lib.mkEnableOption "Forgejo" // {
+          default = true;
+        };
         debug = lib.mkEnableOption "debug mode";
         package = lib.mkPackageOption pkgs "forgejo" { };
         settings = lib.mkOption {

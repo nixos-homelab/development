@@ -142,7 +142,9 @@ in
         inputs.setup-secrets.nixosModules.default
       ];
       options.homelab.paseo = {
-        enable = lib.mkEnableOption "a headless Paseo daemon for scheduled Claude Code agents";
+        enable = lib.mkEnableOption "a headless Paseo daemon for scheduled Claude Code agents" // {
+          default = true;
+        };
         debug = lib.mkEnableOption "debug mode";
         package = lib.mkOption {
           description = "Paseo, the daemon and the CLI. The pod runs `paseo daemon run`.";
@@ -282,7 +284,7 @@ in
         assertions = [
           {
             assertion = cfg.relay.publicEndpoint != null;
-            message = "Paseo puts the relay address clients reach in its pairing links. Set `homelab.paseo.relay.publicEndpoint`, or enable the relay and the Gateway in front of it with `homelab.paseo-relay.enable = true` and `homelab.paseo-web.enable = true`";
+            message = "Paseo puts the relay address clients reach in its pairing links. Set `homelab.paseo.relay.publicEndpoint`, or run the relay and the Gateway in front of it by importing the `paseo-relay` and `paseo-web` modules";
           }
         ];
         homelab.cluster.images = [ image ];

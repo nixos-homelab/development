@@ -93,11 +93,7 @@
               {
                 nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "claude-code";
                 homelab = {
-                  postgresql.enable = true;
-                  forgejo.enable = true;
-                  paseo-relay.enable = true;
                   paseo = {
-                    enable = true;
                     # Every part of the module
                     repositories = [
                       {
@@ -129,7 +125,6 @@
                       repository = "homelab/development";
                     };
                   };
-                  paseo-web.enable = true;
                   # A stand-in for the server of a workload, here the forgejo one
                   mcp.servers.forgejo = {
                     running = true;

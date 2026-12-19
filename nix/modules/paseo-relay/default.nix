@@ -43,7 +43,9 @@
         inputs.homelab-shared.nixosModules.workloads
       ];
       options.homelab.paseo-relay = {
-        enable = lib.mkEnableOption "the Paseo relay, which daemons and clients of Paseo meet through";
+        enable = lib.mkEnableOption "the Paseo relay, which daemons and clients of Paseo meet through" // {
+          default = true;
+        };
         debug = lib.mkEnableOption "debug mode";
         package = lib.mkOption {
           description = "The relay, built from the commit pinned in `_package.nix` of this module";

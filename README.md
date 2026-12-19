@@ -21,6 +21,8 @@ For the full list of module options, see [the documentation](https://nixos-homel
 }
 ```
 
+Importing a module turns its workload on; `homelab.<name>.enable = false` turns it off.
+
 ## Modules
 
 - **forgejo**: Forgejo with its database in the `postgresql` module of
