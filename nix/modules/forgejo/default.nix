@@ -150,8 +150,8 @@ in
     };
   };
   imports = [
+    inputs.homelab-storage.nixosModules.postgresql-contract
     inputs.setup-secrets.nixosModules.default
-    inputs.homelab-storage.nixosModules.postgresql
   ]
   ++ self.lib.importsApply [ ./homepage.nix ];
   config = lib.mkIf cfg.enable {
@@ -159,8 +159,8 @@ in
     homelab.postgresql.databases.forgejo.backup.enable = lib.mkDefault true;
     assertions = [
       {
-        assertion = config.homelab.postgresql.enable;
-        message = "Forgejo depends on the PostgreSQL service. Enable with `homelab.postgresql.enable=true`";
+        assertion = config.homelab.postgresql.present;
+        message = "Forgejo depends on the PostgreSQL service. Import `homelab-storage.nixosModules.postgresql` and enable it with `homelab.postgresql.enable=true`";
       }
     ];
     setup-secrets = {
@@ -192,7 +192,6 @@ in
     homelab.kubernetes.submodules.instances.forgejo = {
       submodule = "workload";
       args = {
-        allowEgress = [ "postgresql" ];
         dataPath = "/data";
         ingressPort = ports.web;
         inherit ports;

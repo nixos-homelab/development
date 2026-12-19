@@ -95,6 +95,7 @@
             # Every module of this flake on
             testModules = lib.attrValues self.nixosModules ++ [
               inputs.homelab-monitoring.nixosModules.alloy
+              inputs.homelab-storage.nixosModules.postgresql
               {
                 nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "claude-code";
                 homelab = {
