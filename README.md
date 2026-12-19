@@ -48,9 +48,12 @@ For the full list of module options, see [the documentation](https://nixos-homel
   server is a stdio package that reaches its workload at
   `HOMELAB_MCP_URL`, signs in as `HOMELAB_MCP_USER` where the workload
   trusts a user name, and reads its `secrets` from environment variables
-  of those names. Each host has credentials of its own. `running` says
-  whether the workload runs in the configuration, `service` is where it
-  answers and `egress` the policy that lets a pod reach it.
+  of those names. Each host has credentials of its own. `enable`
+  (default true) is the switch a configuration sets to keep a server
+  from its agent hosts, and every reader takes only enabled servers.
+  `running`, set by the workload module, says whether the workload runs
+  in the configuration, `service` is where it answers and `egress` the
+  policy that lets a pod reach it.
 - **paseo-relay**: the [Paseo relay](https://github.com/getpaseo/paseo-relay),
   built from a pinned commit, as one node, behind the Service `paseo-relay`
   on port 4000, plain WebSocket: Paseo encrypts end to end. In the cluster,
@@ -177,8 +180,8 @@ For the full list of module options, see [the documentation](https://nixos-homel
   shares one process namespace, so store paths that running processes use
   stay too.
 
-  The agents get the MCP servers in `homelab.mcp.servers` (see **mcp**) of
-  the workloads that run in the configuration, signed in as `paseo`
+  The agents get the enabled MCP servers in `homelab.mcp.servers` (see
+  **mcp**) of the workloads that run in the configuration, signed in as `paseo`
   where the workload trusts a user name, and the pod may reach those
   workloads. Each credential of a server is typed in under its own name
   in `sudo setup-secrets` and reaches the server as the environment

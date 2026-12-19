@@ -10,7 +10,8 @@ in
       MCP servers of the workloads, for the agents that use them. Each workload module declares its own whether the
       workload runs in this configuration or not, and each agent host runs those of the workloads it reaches, under an
       identity of its own: the `paseo` module those `running` in its configuration, an agent sandbox elsewhere those it
-      has egress to.
+      has egress to. `enable` is the switch a configuration sets to keep a server from its agent hosts; `running` is a
+      fact the workload module sets. Every reader takes only the entries that are enabled.
     '';
     default = { };
     type = types.attrsOf (
@@ -18,6 +19,11 @@ in
         { name, ... }:
         {
           options = {
+            enable = mkOption {
+              description = "Whether the agent hosts of this configuration run the server.";
+              type = types.bool;
+              default = true;
+            };
             running = mkOption {
               description = "Whether the workload runs in this configuration.";
               type = types.bool;

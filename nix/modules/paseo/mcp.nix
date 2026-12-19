@@ -9,7 +9,7 @@
 let
   cfg = config.homelab.paseo;
   hllib = inputs.homelab-shared.lib;
-  servers = lib.filterAttrs (_: s: s.running) config.homelab.mcp.servers;
+  servers = lib.filterAttrs (_: s: s.enable && s.running) config.homelab.mcp.servers;
   secrets = lib.concatMapAttrs (_: s: s.secrets) servers;
 in
 {
