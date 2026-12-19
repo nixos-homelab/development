@@ -4,6 +4,7 @@
     systems.url = "github:nix-systems/default-linux";
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     flake-parts.url = "github:hercules-ci/flake-parts";
+    import-tree.url = "github:denful/import-tree";
     kube-generators.url = "github:farcaller/nix-kube-generators";
     setup-secrets = {
       url = "github:andsens/nixos-setup-secrets";
@@ -19,6 +20,7 @@
       inputs.setup-secrets.follows = "setup-secrets";
       inputs.kube-generators.follows = "kube-generators";
       inputs.homelab-monitoring.follows = "homelab-monitoring";
+      inputs.import-tree.follows = "import-tree";
     };
     homelab-storage = {
       url = "github:nixos-homelab/storage";
@@ -30,6 +32,7 @@
       inputs.kube-generators.follows = "kube-generators";
       inputs.homelab-monitoring.follows = "homelab-monitoring";
       inputs.docs.follows = "docs";
+      inputs.import-tree.follows = "import-tree";
     };
     # What shared's k3s module takes its log options from
     homelab-monitoring = {
@@ -42,6 +45,7 @@
       inputs.homelab-shared.follows = "homelab-shared";
       inputs.homelab-storage.follows = "homelab-storage";
       inputs.docs.follows = "docs";
+      inputs.import-tree.follows = "import-tree";
       inputs.homelab-development.follows = "";
     };
     # The daemon and CLI of the paseo module, at the version of the desktop app it pairs with
@@ -65,35 +69,26 @@
     }@inputs:
     flake-parts.lib.mkFlake { inherit inputs; } (
       {
-        flake-parts-lib,
+        config,
         self,
         inputs,
         lib,
         ...
       }:
       let
-        inherit (flake-parts-lib) importApply;
+        features = lib.attrValues config.homelab.features;
       in
       {
+        imports = [
+          ./nix/features.nix
+          (inputs.import-tree ./nix/modules)
+        ];
         systems = import systems;
-        flake = {
-          lib = {
-            importsApply = map (path: importApply path { inherit self inputs; });
-          };
-          nixosModules = {
-            forgejo = importApply ./nix/modules/forgejo { inherit self inputs; };
-            homepage = importApply ./nix/modules/homepage { inherit self inputs; };
-            paseo-relay = importApply ./nix/modules/paseo-relay { inherit self inputs; };
-            mcp = importApply ./nix/modules/mcp { inherit self inputs; };
-            paseo = importApply ./nix/modules/paseo { inherit self inputs; };
-            paseo-web = importApply ./nix/modules/paseo-web { inherit self inputs; };
-          };
-        };
         perSystem =
           { pkgs, lib, ... }:
           let
             # Every module of this flake on, with the PostgreSQL that Forgejo asserts on
-            workloads = lib.attrValues self.nixosModules ++ [
+            workloads = features ++ [
               inputs.homelab-storage.nixosModules.postgresql
               {
                 nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "claude-code";
@@ -145,13 +140,22 @@
                 };
               }
             ];
+            # What the fixture of shared sets options of
+            fixtureModules = [
+              inputs.homelab-shared.nixosModules.k3s
+              # Dead once the flip of shared has landed: the fixture then sets no options of cert-manager
+              inputs.homelab-shared.nixosModules.cert-manager
+              { homelab.cert-manager.enable = false; }
+            ];
             # The same with Alloy and homepage on
             testModules = workloads ++ [
               inputs.homelab-monitoring.nixosModules.alloy
+              inputs.homelab-shared.nixosModules.homepage
               {
                 homelab = {
                   # Evaluates the metrics parts of the modules, off with Alloy
                   alloy.enable = true;
+                  # Dead once the flip of shared has landed: homepage is on where it is imported
                   homepage.enable = true;
                 };
               }
@@ -160,8 +164,11 @@
             withGrafana =
               (inputs.nixpkgs.lib.nixosSystem {
                 modules =
-                  lib.attrValues inputs.homelab-shared.nixosModules
-                  ++ lib.attrValues inputs.homelab-monitoring.nixosModules
+                  [
+                    inputs.homelab-monitoring.nixosModules.grafana
+                    inputs.homelab-monitoring.nixosModules.loki
+                  ]
+                  ++ fixtureModules
                   ++ testModules
                   ++ [
                     inputs.homelab-shared.lib.checks.fixture
@@ -205,7 +212,7 @@
                 inherit
                   (inputs.nixpkgs.lib.nixosSystem {
                     modules =
-                      lib.attrValues (lib.removeAttrs inputs.homelab-shared.nixosModules [ "homepage" ])
+                      fixtureModules
                       ++ workloads
                       ++ map (p: inputs.homelab-monitoring.nixosModules."${p}-contract") [
                         "alloy"
@@ -275,7 +282,7 @@
             packages = {
               options-docs = inputs.docs.lib.docs.options {
                 inherit pkgs;
-                modules = lib.attrValues self.nixosModules;
+                modules = features;
                 repoPath = toString self;
                 repoLinkPrefix = "https://github.com/nixos-homelab/development/blob/main";
                 prefixGroups = {
