@@ -168,7 +168,7 @@ in
         assertions = [
           {
             assertion = config.homelab.postgresql.present;
-            message = "Forgejo depends on the PostgreSQL service. Import `homelab-storage.nixosModules.postgresql` and enable it with `homelab.postgresql.enable=true`";
+            message = "Forgejo depends on the PostgreSQL service. Import `homelab-storage.nixosModules.postgresql` and leave `homelab.postgresql.enable` on";
           }
         ];
         setup-secrets = {
