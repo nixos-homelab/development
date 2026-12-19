@@ -13,5 +13,5 @@ in
     description = "Layout of the development section";
     type = hllib.homepage.sectionOption;
   };
-  imports = [ inputs.homelab-shared.nixosModules.homepage ];
+  imports = [ inputs.homelab-shared.nixosModules.homepage-contract ];
 }

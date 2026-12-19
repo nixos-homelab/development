@@ -213,17 +213,11 @@
                 repoPath = toString self;
                 repoLinkPrefix = "https://github.com/nixos-homelab/development/blob/main";
                 prefixGroups = {
-                  forgejo = [
-                    "homelab.forgejo"
-                    "homelab.homepage.integrations.forgejo"
-                  ];
+                  forgejo = [ "homelab.forgejo" ];
                   homepage = [ "homelab.homepage.sections" ];
                   paseo-relay = [ "homelab.paseo-relay" ];
                   paseo = [ "homelab.paseo" ];
-                  paseo-web = [
-                    "homelab.paseo-web"
-                    "homelab.homepage.integrations.paseo-web"
-                  ];
+                  paseo-web = [ "homelab.paseo-web" ];
                 };
               };
               manual-docs = inputs.docs.lib.mkdocs.manual {

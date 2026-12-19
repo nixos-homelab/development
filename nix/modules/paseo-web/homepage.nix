@@ -5,23 +5,14 @@
   ...
 }:
 let
-  cfg = config.homelab.homepage.integrations.paseo-web;
   href = "https://${config.homelab.paseo-web.hostname}";
 in
 {
-  options.homelab.homepage.integrations.paseo-web = {
-    enable = lib.mkOption {
-      description = "integration of paseo-web with homepage";
-      type = lib.types.bool;
-      default = config.homelab.paseo-web.enable && config.homelab.homepage.enable;
-      defaultText = lib.literalExpression "config.homelab.paseo-web.enable && config.homelab.homepage.enable";
-    };
-  };
   imports = [
-    inputs.homelab-shared.nixosModules.homepage
+    inputs.homelab-shared.nixosModules.homepage-contract
     self.nixosModules.homepage
   ];
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf config.homelab.paseo-web.enable {
     homelab.homepage = {
       sections.Development.enable = lib.mkDefault true;
       services.Development.Paseo = {

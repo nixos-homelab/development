@@ -4,23 +4,12 @@
   config,
   ...
 }:
-let
-  cfg = config.homelab.homepage.integrations.forgejo;
-in
 {
-  options.homelab.homepage.integrations.forgejo = {
-    enable = lib.mkOption {
-      description = "integration of forgejo with homepage";
-      type = lib.types.bool;
-      default = config.homelab.forgejo.enable && config.homelab.homepage.enable;
-      defaultText = lib.literalExpression "config.homelab.forgejo.enable && config.homelab.homepage.enable";
-    };
-  };
   imports = [
-    inputs.homelab-shared.nixosModules.homepage
+    inputs.homelab-shared.nixosModules.homepage-contract
     self.nixosModules.homepage
   ];
-  config = lib.mkIf cfg.enable {
+  config = lib.mkIf config.homelab.forgejo.enable {
     homelab.homepage = {
       sections.Development.enable = lib.mkDefault true;
       services.Development.Forgejo = {
