@@ -9,17 +9,20 @@ let
   j = ''namespace="paseo-relay"'';
 in
 {
-  imports = [ inputs.homelab-monitoring.nixosModules.grafana ];
+  imports = [
+    inputs.homelab-monitoring.nixosModules.alloy-contract
+    inputs.homelab-monitoring.nixosModules.grafana-contract
+  ];
   options.homelab.paseo-relay.alerts.enable = lib.mkOption {
     description = "Whether Grafana alerts when the relay turns away or drops connections for capacity or memory pressure.";
     type = lib.types.bool;
     default =
-      cfg.enable
-      && cfg.metrics.enable
-      && config.homelab.alloy.enable
+      config.homelab.paseo-relay.enable
+      && config.homelab.paseo-relay.metrics.enable
+      && config.homelab.alloy.present
       && config.homelab.grafana.alerting.enable;
     defaultText = lib.literalExpression ''
-      config.homelab.paseo-relay.enable && config.homelab.paseo-relay.metrics.enable && config.homelab.alloy.enable
+      config.homelab.paseo-relay.enable && config.homelab.paseo-relay.metrics.enable && config.homelab.alloy.present
       && config.homelab.grafana.alerting.enable
     '';
   };

@@ -20,19 +20,22 @@ let
     );
 in
 {
-  imports = [ inputs.homelab-monitoring.nixosModules.grafana ];
+  imports = [
+    inputs.homelab-monitoring.nixosModules.alloy-contract
+    inputs.homelab-monitoring.nixosModules.grafana-contract
+    inputs.homelab-monitoring.nixosModules.loki-contract
+  ];
   options.homelab.paseo.alerts.enable = lib.mkOption {
     description = "Whether Grafana alerts on the logs of the daemon: off the relay, a crash of the worker, schedules failing.";
     type = lib.types.bool;
     default =
-      cfg.enable
-      && config.homelab.alloy.enable
+      config.homelab.paseo.enable
+      && config.homelab.alloy.present
       && config.homelab.alloy.logs.enable
-      && config.homelab.loki.enable
+      && config.homelab.loki.present
       && config.homelab.grafana.alerting.enable;
     defaultText = lib.literalExpression ''
-      config.homelab.paseo.enable && config.homelab.alloy.enable && config.homelab.alloy.logs.enable
-      && config.homelab.loki.enable && config.homelab.grafana.alerting.enable
+      config.homelab.paseo.enable && config.homelab.alloy.present && config.homelab.alloy.logs.enable && config.homelab.loki.present && config.homelab.grafana.alerting.enable
     '';
   };
   config = lib.mkIf cfg.alerts.enable {

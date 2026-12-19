@@ -9,7 +9,7 @@
   ...
 }:
 {
-  imports = [ inputs.homelab-monitoring.nixosModules.alloy ];
+  imports = [ inputs.homelab-monitoring.nixosModules.alloy-contract ];
   config = lib.mkIf config.homelab.paseo.enable {
     homelab.alloy.logs = {
       formats.paseo = {

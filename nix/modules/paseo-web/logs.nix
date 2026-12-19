@@ -7,7 +7,7 @@
   ...
 }:
 {
-  imports = [ inputs.homelab-monitoring.nixosModules.alloy ];
+  imports = [ inputs.homelab-monitoring.nixosModules.alloy-contract ];
   config = lib.mkIf config.homelab.paseo-web.enable {
     homelab.alloy.logs = {
       formats.static-web-server.stages = ''

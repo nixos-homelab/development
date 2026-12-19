@@ -9,12 +9,12 @@ let
   cfg = config.homelab.paseo-relay;
 in
 {
-  imports = [ inputs.homelab-monitoring.nixosModules.alloy ];
+  imports = [ inputs.homelab-monitoring.nixosModules.alloy-contract ];
   options.homelab.paseo-relay.metrics.enable = lib.mkOption {
     description = "Whether Alloy scrapes the metrics of the relay.";
     type = lib.types.bool;
-    default = config.homelab.alloy.enable;
-    defaultText = lib.literalExpression "config.homelab.alloy.enable";
+    default = config.homelab.alloy.present;
+    defaultText = lib.literalExpression "config.homelab.alloy.present";
   };
   config = lib.mkIf (cfg.enable && cfg.metrics.enable) {
     # The port of the Service `paseo-relay`; the Gateway of paseo-web routes only /ws to the relay, never /metrics

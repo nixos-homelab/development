@@ -8,7 +8,7 @@
   ...
 }:
 {
-  imports = [ inputs.homelab-monitoring.nixosModules.alloy ];
+  imports = [ inputs.homelab-monitoring.nixosModules.alloy-contract ];
   config = lib.mkIf config.homelab.paseo-relay.enable {
     homelab.alloy.logs = {
       formats.elixir-logger = {

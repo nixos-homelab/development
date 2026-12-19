@@ -4,7 +4,7 @@
 { inputs, ... }:
 { config, lib, ... }:
 {
-  imports = [ inputs.homelab-monitoring.nixosModules.grafana ];
+  imports = [ inputs.homelab-monitoring.nixosModules.grafana-contract ];
   config.homelab.grafana.home.areas.development.namespaces = lib.mkIf config.homelab.paseo.enable [
     "paseo"
   ];
