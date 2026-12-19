@@ -145,17 +145,16 @@
             # A whole configuration with Grafana and Loki on, to have the alert rules and dashboards
             withGrafana =
               (inputs.nixpkgs.lib.nixosSystem {
-                modules =
-                  [
-                    inputs.homelab-monitoring.nixosModules.grafana
-                    inputs.homelab-monitoring.nixosModules.loki
-                  ]
-                  ++ fixtureModules
-                  ++ testModules
-                  ++ [
-                    inputs.homelab-shared.lib.checks.fixture
-                    { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
-                  ];
+                modules = [
+                  inputs.homelab-monitoring.nixosModules.grafana
+                  inputs.homelab-monitoring.nixosModules.loki
+                ]
+                ++ fixtureModules
+                ++ testModules
+                ++ [
+                  inputs.homelab-shared.lib.checks.fixture
+                  { nixpkgs.hostPlatform = pkgs.stdenv.hostPlatform.system; }
+                ];
               }).config;
           in
           {

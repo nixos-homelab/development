@@ -68,9 +68,11 @@ in
         inputs.homelab-shared.nixosModules.workloads
       ];
       options.homelab.paseo-web = {
-        enable = lib.mkEnableOption "the Paseo web app, for browsers that reach Paseo daemons through the relay" // {
-          default = true;
-        };
+        enable =
+          lib.mkEnableOption "the Paseo web app, for browsers that reach Paseo daemons through the relay"
+          // {
+            default = true;
+          };
         debug = lib.mkEnableOption "debug mode";
         package = lib.mkOption {
           description = "Paseo, whose browser build of the web app is served (`lib/paseo/packages/server/dist/server/web-ui`).";

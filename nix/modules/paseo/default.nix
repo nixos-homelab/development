@@ -366,36 +366,37 @@ in
             container = {
               inherit (cfg) image;
               imagePullPolicy = "Never";
-              env = lib.mapAttrs (name: _: {
-                valueFrom.secretKeyRef = {
-                  name = envSecret;
-                  key = name;
-                  optional = true;
+              env =
+                lib.mapAttrs (name: _: {
+                  valueFrom.secretKeyRef = {
+                    name = envSecret;
+                    key = name;
+                    optional = true;
+                  };
+                }) cfg.environmentSecrets
+                // {
+                  PASEO_PASSWORD.valueFrom.secretKeyRef = {
+                    name = passwordSecret;
+                    key = "PASSWORD";
+                  };
+                  CLAUDE_CODE_OAUTH_TOKEN.valueFrom.secretKeyRef = {
+                    name = claudeSecret;
+                    key = "CLAUDE_CODE_OAUTH_TOKEN";
+                    optional = true;
+                  };
+                  PASEO_RELAY_ENABLED.value = "true";
+                  PASEO_RELAY_ENDPOINT.value = lib.mkDefault "paseo-relay.paseo-relay:4000";
+                  PASEO_RELAY_USE_TLS.value = lib.boolToString cfg.relay.useTls;
+                  PASEO_RELAY_PUBLIC_ENDPOINT.value = lib.mkIf (
+                    cfg.relay.publicEndpoint != null
+                  ) cfg.relay.publicEndpoint;
+                  PASEO_RELAY_PUBLIC_USE_TLS.value = lib.mkDefault (
+                    lib.boolToString (gatewayRelay || cfg.relay.useTls)
+                  );
+                  PASEO_APP_BASE_URL = lib.mkIf (web.enable or false) {
+                    value = lib.mkDefault "https://${web.hostname}";
+                  };
                 };
-              }) cfg.environmentSecrets
-              // {
-                PASEO_PASSWORD.valueFrom.secretKeyRef = {
-                  name = passwordSecret;
-                  key = "PASSWORD";
-                };
-                CLAUDE_CODE_OAUTH_TOKEN.valueFrom.secretKeyRef = {
-                  name = claudeSecret;
-                  key = "CLAUDE_CODE_OAUTH_TOKEN";
-                  optional = true;
-                };
-                PASEO_RELAY_ENABLED.value = "true";
-                PASEO_RELAY_ENDPOINT.value = lib.mkDefault "paseo-relay.paseo-relay:4000";
-                PASEO_RELAY_USE_TLS.value = lib.boolToString cfg.relay.useTls;
-                PASEO_RELAY_PUBLIC_ENDPOINT.value = lib.mkIf (
-                  cfg.relay.publicEndpoint != null
-                ) cfg.relay.publicEndpoint;
-                PASEO_RELAY_PUBLIC_USE_TLS.value = lib.mkDefault (
-                  lib.boolToString (gatewayRelay || cfg.relay.useTls)
-                );
-                PASEO_APP_BASE_URL = lib.mkIf (web.enable or false) {
-                  value = lib.mkDefault "https://${web.hostname}";
-                };
-              };
               startupProbe = listening // {
                 periodSeconds = 5;
                 failureThreshold = 60;
