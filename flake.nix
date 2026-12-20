@@ -87,54 +87,63 @@
         perSystem =
           { pkgs, lib, ... }:
           let
-            # Every module of this flake on, with the PostgreSQL that Forgejo asserts on
-            workloads = features ++ [
-              inputs.homelab-storage.nixosModules.postgresql
-              {
-                nixpkgs.config.allowUnfreePackages = [ "claude-code" ];
-                homelab = {
-                  paseo = {
-                    # Every part of the module
-                    repositories = [
-                      {
-                        repo = "nixos-homelab/development";
-                        path = "homelab/development";
-                      }
-                    ];
-                    git = {
-                      tokens.nixos-homelab = [
-                        "ro"
-                        "rw"
+            hosts = {
+              forgejo = ./nix/hosts/forgejo.nix;
+              paseo = ./nix/hosts/paseo.nix;
+            };
+            # The `inputs` of the host files
+            hostInputs = inputs // {
+              homelab-development = self;
+            };
+            # Every module of this flake on, with the host files that go with them
+            workloads =
+              features
+              ++ lib.attrValues hosts
+              ++ [
+                {
+                  homelab = {
+                    paseo = {
+                      # Every part of the module
+                      repositories = [
+                        {
+                          repo = "nixos-homelab/development";
+                          path = "homelab/development";
+                        }
                       ];
-                      # A stand-in
-                      credentialHelper = lib.getExe pkgs.hello;
-                      user = {
-                        name = "Paseo";
-                        email = "paseo@example.org";
+                      git = {
+                        tokens.nixos-homelab = [
+                          "ro"
+                          "rw"
+                        ];
+                        # A stand-in
+                        credentialHelper = lib.getExe pkgs.hello;
+                        user = {
+                          name = "Paseo";
+                          email = "paseo@example.org";
+                        };
+                      };
+                      nix.enable = true;
+                      kubernetes.clusterRoles = [ "view" ];
+                      mcpServers.hello.command = lib.getExe pkgs.hello;
+                      claudeSettings.permissions.allow = [ "Bash(hello)" ];
+                      homeFiles.".claude/CLAUDE.md" = pkgs.writeText "CLAUDE.md" "Hello";
+                      beads = {
+                        # Stand-ins: br is unfree
+                        package = pkgs.hello;
+                        syncPackage = pkgs.hello;
+                        repository = "homelab/development";
                       };
                     };
-                    nix.enable = true;
-                    kubernetes.clusterRoles = [ "view" ];
-                    mcpServers.hello.command = lib.getExe pkgs.hello;
-                    claudeSettings.permissions.allow = [ "Bash(hello)" ];
-                    homeFiles.".claude/CLAUDE.md" = pkgs.writeText "CLAUDE.md" "Hello";
-                    beads = {
-                      # Stand-ins: br is unfree
+                    # A stand-in for the server of a workload, here the forgejo one
+                    mcp.servers.forgejo = {
+                      running = true;
                       package = pkgs.hello;
-                      syncPackage = pkgs.hello;
-                      repository = "homelab/development";
+                      service.port = 3000;
+                      secrets.HELLO_TOKEN.description = "Token of hello";
                     };
                   };
-                  # A stand-in for the server of a workload, here the forgejo one
-                  mcp.servers.forgejo = {
-                    running = true;
-                    package = pkgs.hello;
-                    service.port = 3000;
-                    secrets.HELLO_TOKEN.description = "Token of hello";
-                  };
-                };
-              }
-            ];
+                }
+              ];
             # What the fixture of shared sets options of
             fixtureModules = [ inputs.homelab-shared.nixosModules.k3s ];
             # The same with Alloy and homepage
@@ -145,6 +154,7 @@
             # A whole configuration with Grafana and Loki on, to have the alert rules and dashboards
             withGrafana =
               (inputs.nixpkgs.lib.nixosSystem {
+                specialArgs.inputs = hostInputs;
                 modules = [
                   inputs.homelab-monitoring.nixosModules.grafana
                   inputs.homelab-monitoring.nixosModules.loki
@@ -171,34 +181,33 @@
             # Each workload feature evaluates with k3s, the host module of shared and its own host file, and nothing else
             checks.alone = inputs.homelab-shared.lib.checks.alone {
               inherit pkgs;
-              inputs = inputs // {
-                homelab-development = self;
-              };
+              inputs = hostInputs;
               features = lib.getAttrs [ "forgejo" "paseo" "paseo-relay" "paseo-web" ] self.nixosModules;
-              hosts = {
-                forgejo = ./nix/hosts/forgejo.nix;
-                paseo = ./nix/hosts/paseo.nix;
-              };
+              inherit hosts;
               readme = ./README.md;
             };
             checks.manifests = inputs.homelab-shared.lib.checks.manifests {
               inherit pkgs;
+              inputs = hostInputs;
               modules = testModules;
             };
             # The workloads of this flake with the contracts of homepage, Alloy, Grafana, Loki and Mimir and none of their
             # implementations; the PostgreSQL and Redis implementations only where a workload asserts on their presence
             checks.without-providers = inputs.homelab-monitoring.lib.providers.check {
               inherit pkgs;
+              inputs = hostInputs;
               modules = workloads;
             };
             # The parsers of the workloads of this flake on their examples, through the pinned Alloy and Loki
             checks.logs = inputs.homelab-monitoring.lib.logs.check {
               inherit pkgs;
+              inputs = hostInputs;
               modules = testModules;
             };
             # The PromQL of the alert rules of this flake through promtool
             checks.promql = inputs.homelab-monitoring.lib.alerts.check {
               inherit pkgs;
+              inputs = hostInputs;
               modules = testModules;
             };
             # The LogQL of the alert rules and dashboards through the pinned Loki
