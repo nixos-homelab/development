@@ -139,7 +139,13 @@
                       running = true;
                       package = pkgs.hello;
                       service.port = 3000;
-                      secrets.HELLO_TOKEN.description = "Token of hello";
+                      secrets = {
+                        HELLO_TOKEN.description = "Token of hello";
+                        FORGEJO_PASSWORD = {
+                          description = "Password of the Forgejo admin";
+                          source = "FORGEJO_ADMIN_PASSWORD";
+                        };
+                      };
                     };
                   };
                 }

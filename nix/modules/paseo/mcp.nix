@@ -28,7 +28,9 @@
               HOMELAB_MCP_USER = "paseo";
             };
           }) servers;
-          environmentSecrets = lib.mapAttrs (name: _: name) secrets;
+          environmentSecrets = lib.mapAttrs (
+            name: secret: if secret.source == null then name else secret.source
+          ) secrets;
         };
         setup-secrets.sources = lib.mapAttrs' (
           name: secret:
@@ -41,7 +43,7 @@
               test = "echo test-${name}";
             }
           )
-        ) secrets;
+        ) (lib.filterAttrs (_: secret: secret.source == null) secrets);
       };
     };
 }

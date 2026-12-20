@@ -90,7 +90,9 @@ Importing a module turns its workload on; `homelab.<name>.enable = false` turns 
   server is a stdio package that reaches its workload at
   `HOMELAB_MCP_URL`, signs in as `HOMELAB_MCP_USER` where the workload
   trusts a user name, and reads its `secrets` from environment variables
-  of those names. Each host has credentials of its own. `enable`
+  of those names. Each host has credentials of its own, except for a
+  secret with a `source`, the setup-secrets source that already holds the
+  credential where the workload runs: hosts there take it from that. `enable`
   (default true) is the switch a configuration sets to keep a server
   from its agent hosts, and every reader takes only enabled servers.
   `running`, set by the workload module, says whether the workload runs
@@ -227,7 +229,8 @@ Importing a module turns its workload on; `homelab.<name>.enable = false` turns 
   where the workload trusts a user name, and the pod may reach those
   workloads. Each credential of a server is typed in under its own name
   in `sudo setup-secrets` and reaches the server as the environment
-  variable of that name.
+  variable of that name. A credential with a `source` comes from that
+  source instead, and has no source of its own.
 
   `kubernetes.clusterRoles` binds these ClusterRoles to the ServiceAccount
   `paseo`, whose token the pod mounts, puts kubectl in the image and lets
