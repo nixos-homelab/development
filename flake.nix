@@ -232,6 +232,12 @@
               inputs = hostInputs;
               modules = testModules;
             };
+            # The dashboards of this flake against the JSON schemas of the Grafana Foundation SDK
+            checks.dashboards = inputs.homelab-monitoring.lib.grafana.check {
+              inherit pkgs;
+              inputs = hostInputs;
+              modules = testModules;
+            };
             # The LogQL of the alert rules and dashboards through the pinned Loki
             checks.logql = inputs.homelab-monitoring.lib.logs.queries {
               inherit pkgs;
