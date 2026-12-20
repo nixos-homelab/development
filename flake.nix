@@ -3,7 +3,10 @@
   inputs = {
     systems.url = "github:nix-systems/default-linux";
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
-    flake-parts.url = "github:hercules-ci/flake-parts";
+    flake-parts = {
+      url = "github:hercules-ci/flake-parts";
+      inputs.nixpkgs-lib.follows = "nixpkgs";
+    };
     import-tree.url = "github:denful/import-tree";
     kube-generators.url = "github:farcaller/nix-kube-generators";
     setup-secrets = {
@@ -11,6 +14,7 @@
       inputs.systems.follows = "systems";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.flake-parts.follows = "flake-parts";
+      inputs.docs.follows = "docs";
     };
     homelab-shared = {
       url = "github:nixos-homelab/shared";
@@ -21,6 +25,7 @@
       inputs.kube-generators.follows = "kube-generators";
       inputs.homelab-monitoring.follows = "homelab-monitoring";
       inputs.import-tree.follows = "import-tree";
+      inputs.docs.follows = "docs";
     };
     homelab-storage = {
       url = "github:nixos-homelab/storage";
@@ -177,6 +182,12 @@
             # One lock node per homelab repo
             checks.flake-lock = inputs.homelab-shared.lib.checks.flakeLock {
               inherit pkgs;
+              lockFile = ./flake.lock;
+            };
+            # The follows that flake-edit derives from the lock
+            checks.flake-follows = inputs.homelab-shared.lib.checks.flakeFollows {
+              inherit pkgs;
+              flake = ./flake.nix;
               lockFile = ./flake.lock;
             };
             # Dead Nix code. Pattern names stay: modules take { config, lib, pkgs, ... } whether they use them or not

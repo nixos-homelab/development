@@ -48,96 +48,6 @@
         "type": "github"
       }
     },
-    "docs_2": {
-      "inputs": {
-        "flake-parts": [
-          "homelab-shared",
-          "flake-parts"
-        ],
-        "nixpkgs": [
-          "homelab-shared",
-          "nixpkgs"
-        ],
-        "systems": [
-          "homelab-shared",
-          "systems"
-        ]
-      },
-      "locked": {
-        "lastModified": 1797712544,
-        "narHash": "sha256-zf05a6BRsGM9SujiLmXomdXCWeGscdEhdbd6zZCI330=",
-        "owner": "andsens",
-        "repo": "nix-docs",
-        "rev": "aca762ff0177eb697ee8660168201efa1f1187b0",
-        "type": "github"
-      },
-      "original": {
-        "owner": "andsens",
-        "repo": "nix-docs",
-        "type": "github"
-      }
-    },
-    "docs_3": {
-      "inputs": {
-        "flake-parts": [
-          "homelab-shared",
-          "k8sss",
-          "flake-parts"
-        ],
-        "nixpkgs": [
-          "homelab-shared",
-          "k8sss",
-          "nixpkgs"
-        ],
-        "systems": [
-          "homelab-shared",
-          "k8sss",
-          "systems"
-        ]
-      },
-      "locked": {
-        "lastModified": 1794770722,
-        "narHash": "sha256-WWJ8YmiEwrSdwA0q6JJP8yohd3XqQuLS55zQZAxDPjk=",
-        "owner": "andsens",
-        "repo": "nix-docs",
-        "rev": "000d8e66552cd854f82ddd70d150d6899664bd24",
-        "type": "github"
-      },
-      "original": {
-        "owner": "andsens",
-        "repo": "nix-docs",
-        "type": "github"
-      }
-    },
-    "docs_4": {
-      "inputs": {
-        "flake-parts": [
-          "setup-secrets",
-          "flake-parts"
-        ],
-        "nixpkgs": [
-          "setup-secrets",
-          "nixpkgs"
-        ],
-        "systems": [
-          "setup-secrets",
-          "systems"
-        ]
-      },
-      "locked": {
-        "lastModified": 1794770722,
-        "narHash": "sha256-WWJ8YmiEwrSdwA0q6JJP8yohd3XqQuLS55zQZAxDPjk=",
-        "owner": "andsens",
-        "repo": "nix-docs",
-        "rev": "000d8e66552cd854f82ddd70d150d6899664bd24",
-        "type": "github"
-      },
-      "original": {
-        "owner": "andsens",
-        "repo": "nix-docs",
-        "type": "github"
-      }
-    },
     "flake-compat": {
       "flake": false,
       "locked": {
@@ -156,7 +66,9 @@
     },
     "flake-parts": {
       "inputs": {
-        "nixpkgs-lib": "nixpkgs-lib"
+        "nixpkgs-lib": [
+          "nixpkgs"
+        ]
       },
       "locked": {
         "lastModified": 1793576659,
@@ -204,11 +116,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797765250,
-        "narHash": "sha256-2lNKdEsfGBKgTHKy8ufJTNHlk1dVmwE/+IUSDnorbd4=",
+        "lastModified": 1797786836,
+        "narHash": "sha256-ZrhcbJfVODJ0qIER573RPICo/1GnY3j5Cal2FwoZRpI=",
         "owner": "nixos-homelab",
         "repo": "monitoring",
-        "rev": "6f12cde7795a309b6828b138b6918a759a3b664d",
+        "rev": "787de9d9a42dafe60c74518d4f31097a506c6d9f",
         "type": "github"
       },
       "original": {
@@ -217,15 +129,71 @@
         "type": "github"
       }
     },
+    "homelab-networking": {
+      "inputs": {
+        "docs": [
+          "homelab-shared",
+          "docs"
+        ],
+        "flake-parts": [
+          "homelab-shared",
+          "flake-parts"
+        ],
+        "homelab-monitoring": [
+          "homelab-shared",
+          "homelab-monitoring"
+        ],
+        "homelab-shared": [
+          "homelab-shared"
+        ],
+        "import-tree": [
+          "homelab-shared",
+          "import-tree"
+        ],
+        "kube-generators": [
+          "homelab-shared",
+          "kube-generators"
+        ],
+        "nixpkgs": [
+          "homelab-shared",
+          "nixpkgs"
+        ],
+        "nixpkgs-mongodb-pin": "nixpkgs-mongodb-pin",
+        "setup-secrets": [
+          "homelab-shared",
+          "setup-secrets"
+        ],
+        "systems": [
+          "homelab-shared",
+          "systems"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797766564,
+        "narHash": "sha256-RtdtA4CN/rMwwd+fvi3tFbbGocFgjadeuh1xm71hfbs=",
+        "owner": "nixos-homelab",
+        "repo": "networking",
+        "rev": "bac11dce30df6783192ec33d06e64b6ec8d2218f",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nixos-homelab",
+        "repo": "networking",
+        "type": "github"
+      }
+    },
     "homelab-shared": {
       "inputs": {
-        "docs": "docs_2",
+        "docs": [
+          "docs"
+        ],
         "flake-parts": [
           "flake-parts"
         ],
         "homelab-monitoring": [
           "homelab-monitoring"
         ],
+        "homelab-networking": "homelab-networking",
         "import-tree": [
           "import-tree"
         ],
@@ -245,11 +213,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797766069,
-        "narHash": "sha256-qhvC4yDfBTzij3BIMh0numfO01Af37nWMwrVx6CPkt0=",
+        "lastModified": 1797786394,
+        "narHash": "sha256-+AgCDmVgGKWwNUtjlOYe3lTzu3V9M6fhM2gtQoVAnjs=",
         "owner": "nixos-homelab",
         "repo": "shared",
-        "rev": "dc08d0c14aba615d91f30d6c37e7ca6433f2f90d",
+        "rev": "c660c7b6082e39fcdbcb06c97b282c0b355b9823",
         "type": "github"
       },
       "original": {
@@ -304,21 +272,6 @@
     },
     "import-tree": {
       "locked": {
-        "lastModified": 1784254960,
-        "narHash": "sha256-iI88R3wHz8wTKQb5orvpc51L/Xr64AJyxid/0MKa/b8=",
-        "owner": "vic",
-        "repo": "import-tree",
-        "rev": "4ebb10ae17d5f1ad366e7aef5b92cb8eecf24f69",
-        "type": "github"
-      },
-      "original": {
-        "owner": "vic",
-        "repo": "import-tree",
-        "type": "github"
-      }
-    },
-    "import-tree_2": {
-      "locked": {
         "lastModified": 1788467110,
         "narHash": "sha256-ljEMTXP/rH0tOvDzc9gzwww6KcHRPRnEHzd9lK48V7s=",
         "owner": "denful",
@@ -334,12 +287,18 @@
     },
     "k8sss": {
       "inputs": {
-        "docs": "docs_3",
+        "docs": [
+          "homelab-shared",
+          "docs"
+        ],
         "flake-parts": [
           "homelab-shared",
           "flake-parts"
         ],
-        "kube-generators": "kube-generators",
+        "kube-generators": [
+          "homelab-shared",
+          "kube-generators"
+        ],
         "nixpkgs": [
           "homelab-shared",
           "nixpkgs"
@@ -378,21 +337,6 @@
         "type": "github"
       }
     },
-    "kube-generators_2": {
-      "locked": {
-        "lastModified": 1762437901,
-        "narHash": "sha256-5yuJODagAq+aMXQAT2c0gfXKLqapmA6eUHR33jKNHuU=",
-        "owner": "farcaller",
-        "repo": "nix-kube-generators",
-        "rev": "810dcf792081790648ba9ae705b9a2286115ace8",
-        "type": "github"
-      },
-      "original": {
-        "owner": "farcaller",
-        "repo": "nix-kube-generators",
-        "type": "github"
-      }
-    },
     "kubenix": {
       "inputs": {
         "devshell": "devshell",
@@ -401,7 +345,10 @@
           "homelab-shared",
           "flake-parts"
         ],
-        "import-tree": "import-tree",
+        "import-tree": [
+          "homelab-shared",
+          "import-tree"
+        ],
         "nixpkgs": [
           "homelab-shared",
           "nixpkgs"
@@ -442,18 +389,19 @@
         "type": "github"
       }
     },
-    "nixpkgs-lib": {
+    "nixpkgs-mongodb-pin": {
       "locked": {
-        "lastModified": 1793504054,
-        "narHash": "sha256-ThkfL3D/FhCiZFc9+3BtxwuMmpuK+/bGtXCSo1+yVew=",
-        "owner": "nix-community",
-        "repo": "nixpkgs.lib",
-        "rev": "7851ba61fd862b277cb6a9cef37394bc18bb94e4",
+        "lastModified": 1780734595,
+        "narHash": "sha256-DmTfP92QFYRLOGXlMIE54MAgxSJjDWocl3gRNOu72Os=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "9b696460ac78b5ccfc17c854d8c976f20456e943",
         "type": "github"
       },
       "original": {
-        "owner": "nix-community",
-        "repo": "nixpkgs.lib",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "9b696460ac78b5ccfc17c854d8c976f20456e943",
         "type": "github"
       }
     },
@@ -485,8 +433,8 @@
         "homelab-monitoring": "homelab-monitoring",
         "homelab-shared": "homelab-shared",
         "homelab-storage": "homelab-storage",
-        "import-tree": "import-tree_2",
-        "kube-generators": "kube-generators_2",
+        "import-tree": "import-tree",
+        "kube-generators": "kube-generators",
         "nixpkgs": "nixpkgs",
         "paseo": "paseo",
         "setup-secrets": "setup-secrets",
@@ -495,7 +443,9 @@
     },
     "setup-secrets": {
       "inputs": {
-        "docs": "docs_4",
+        "docs": [
+          "docs"
+        ],
         "flake-parts": [
           "flake-parts"
         ],
