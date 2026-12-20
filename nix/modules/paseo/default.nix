@@ -139,6 +139,7 @@ in
         inputs.homelab-monitoring.nixosModules.alloy-contract
         inputs.homelab-monitoring.nixosModules.grafana-contract
         inputs.homelab-monitoring.nixosModules.loki-contract
+        inputs.homelab-shared.nixosModules.cluster
         inputs.setup-secrets.nixosModules.default
       ];
       options.homelab.paseo = {

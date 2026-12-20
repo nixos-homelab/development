@@ -16,10 +16,37 @@ For the full list of module options, see [the documentation](https://nixos-homel
       url = "github:nixos-homelab/development";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    homelab-storage = {
+      url = "github:nixos-homelab/storage";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     ...
   };
 }
 ```
+
+A host sets what [the setup of homelab-shared](https://github.com/nixos-homelab/shared#setup)
+names, and here:
+
+```nix
+{ inputs, lib, ... }:
+{
+  imports = [
+    inputs.homelab-storage.nixosModules.postgresql
+    inputs.homelab-development.nixosModules.paseo-relay
+    inputs.homelab-development.nixosModules.paseo-web
+  ];
+  nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "claude-code";
+}
+```
+
+- `postgresql` of `homelab-storage`: the database of **forgejo**, which asserts
+  that it is present.
+- `paseo-relay` and `paseo-web`: the relay and the Gateway in front of it,
+  the address **paseo** puts in its pairing links. Without them, set
+  `homelab.paseo.relay.publicEndpoint`.
+- `nixpkgs.config.allowUnfreePredicate`: `claude-code`, which **paseo**
+  runs agents with, is unfree.
 
 Importing a module turns its workload on; `homelab.<name>.enable = false` turns it off.
 

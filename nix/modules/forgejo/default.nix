@@ -135,6 +135,7 @@ in
     {
       imports = [
         homepage
+        inputs.homelab-shared.nixosModules.cluster
         inputs.homelab-shared.nixosModules.homepage-contract
         inputs.homelab-storage.nixosModules.postgresql-contract
         inputs.setup-secrets.nixosModules.default
