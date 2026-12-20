@@ -10,6 +10,6 @@ permissions: {}
 
 jobs:
   auto-merge:
-    uses: nixos-homelab/shared/.github/workflows/reusable-auto-merge.yaml@bb8c454a4b798ee29a791bf7b41059e1830bdb53
+    uses: nixos-homelab/shared/.github/workflows/reusable-auto-merge.yaml@main
     secrets:
       AUTOMERGE_TOKEN: ${{ secrets.AUTOMERGE_TOKEN }}

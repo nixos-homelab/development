@@ -15,6 +15,6 @@ concurrency:
 
 jobs:
   check:
-    uses: nixos-homelab/shared/.github/workflows/reusable-check.yaml@bb8c454a4b798ee29a791bf7b41059e1830bdb53
+    uses: nixos-homelab/shared/.github/workflows/reusable-check.yaml@main
     with:
       timeout-minutes: 30
