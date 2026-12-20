@@ -48,9 +48,9 @@
       inputs.import-tree.follows = "import-tree";
       inputs.homelab-development.follows = "";
     };
-    # The daemon and CLI of the paseo module, at the version of the desktop app it pairs with
+    # Paseo for the paseo and paseo-web modules: the daemon, the CLI and the browser build of the web app
     paseo = {
-      url = "github:getpaseo/paseo/v0.19.2";
+      url = "github:getpaseo/paseo/v0.22.1";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     docs = {

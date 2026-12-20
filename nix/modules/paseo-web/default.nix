@@ -78,7 +78,7 @@ in
           description = "Paseo, whose browser build of the web app is served (`lib/paseo/packages/server/dist/server/web-ui`).";
           type = lib.types.package;
           default = paseo;
-          defaultText = lib.literalMD "`homelab.paseo.package` when the configuration has the `paseo` module, else Paseo 0.19.2 built from the `paseo` flake input";
+          defaultText = lib.literalMD "`homelab.paseo.package` when the configuration has the `paseo` module, else Paseo built from the `paseo` flake input";
         };
         hostname = lib.mkOption {
           description = "DNS name of the Gateway of the web app, which serves it over HTTPS.";

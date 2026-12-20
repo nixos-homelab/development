@@ -136,7 +136,7 @@ Importing a module turns its workload on; `homelab.<name>.enable = false` turns 
   what is there, with the keys of
   [the Paseo configuration](https://paseo.sh/docs/configuration). Dictation,
   for example, is on by default and downloads a local speech-to-text model
-  (461 MB in 0.19.2) at the first start; to turn it off:
+  at the first start; to turn it off:
 
   ```nix
   homelab.paseo.settings.features.dictation.enabled = false;

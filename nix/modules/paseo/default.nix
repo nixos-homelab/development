@@ -151,7 +151,7 @@ in
           description = "Paseo, the daemon and the CLI. The pod runs `paseo daemon run`.";
           type = lib.types.package;
           default = paseo;
-          defaultText = lib.literalMD "Paseo 0.19.2, built from the `paseo` flake input";
+          defaultText = lib.literalMD "Paseo, built from the `paseo` flake input";
         };
         claudePackage = lib.mkPackageOption pkgs "claude-code" {
           extraDescription = "The `claude` CLI the daemon launches Claude agents with. Unfree: allow it with `nixpkgs.config.allowUnfreePackages`.";
