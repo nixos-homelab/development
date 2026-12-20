@@ -199,7 +199,7 @@
             # The PromQL of the alert rules of this flake through promtool
             checks.promql = inputs.homelab-monitoring.lib.alerts.check {
               inherit pkgs;
-              config = withGrafana;
+              modules = testModules;
             };
             # The LogQL of the alert rules and dashboards through the pinned Loki
             checks.logql = inputs.homelab-monitoring.lib.logs.queries {
