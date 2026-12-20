@@ -15,14 +15,6 @@ concurrency:
 
 jobs:
   check:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-    - name: Checkout
-      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-    - name: Install Nix
-      uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
-      with:
-        extra_nix_config: experimental-features = nix-command flakes
-    - name: Check the flake
-      run: nix flake check -L
+    uses: nixos-homelab/shared/.github/workflows/reusable-check.yaml@bb8c454a4b798ee29a791bf7b41059e1830bdb53
+    with:
+      timeout-minutes: 30
