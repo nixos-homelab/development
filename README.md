@@ -29,14 +29,14 @@ A host sets what [the setup of homelab-shared](https://github.com/nixos-homelab/
 names, and here:
 
 ```nix
-{ inputs, lib, ... }:
+{ inputs, ... }:
 {
   imports = [
     inputs.homelab-storage.nixosModules.postgresql
     inputs.homelab-development.nixosModules.paseo-relay
     inputs.homelab-development.nixosModules.paseo-web
   ];
-  nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "claude-code";
+  nixpkgs.config.allowUnfreePackages = [ "claude-code" ];
 }
 ```
 
@@ -45,7 +45,7 @@ names, and here:
 - `paseo-relay` and `paseo-web`: the relay and the Gateway in front of it,
   the address **paseo** puts in its pairing links. Without them, set
   `homelab.paseo.relay.publicEndpoint`.
-- `nixpkgs.config.allowUnfreePredicate`: `claude-code`, which **paseo**
+- `nixpkgs.config.allowUnfreePackages`: `claude-code`, which **paseo**
   runs agents with, is unfree.
 
 Importing a module turns its workload on; `homelab.<name>.enable = false` turns it off.
@@ -231,7 +231,7 @@ Importing a module turns its workload on; `homelab.<name>.enable = false` turns 
 
   Pair a client with the link `kubectl -n paseo exec deploy/paseo --
   paseo daemon pair` prints. `claude-code` is unfree: allow it in
-  `nixpkgs.config.allowUnfreePredicate`.
+  `nixpkgs.config.allowUnfreePackages`.
 - **paseo-web**: the Paseo web app, for browsers, at `paseo.<domain>`
   (`hostname`) behind a Gateway with a cert-manager certificate. It is the
   browser build of the same Paseo as the `paseo` module, served by

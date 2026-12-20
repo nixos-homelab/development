@@ -154,7 +154,7 @@ in
           defaultText = lib.literalMD "Paseo 0.19.2, built from the `paseo` flake input";
         };
         claudePackage = lib.mkPackageOption pkgs "claude-code" {
-          extraDescription = "The `claude` CLI the daemon launches Claude agents with. Unfree: allow it with `nixpkgs.config.allowUnfreePredicate`.";
+          extraDescription = "The `claude` CLI the daemon launches Claude agents with. Unfree: allow it with `nixpkgs.config.allowUnfreePackages`.";
         };
         extraPackages = lib.mkOption {
           description = ''

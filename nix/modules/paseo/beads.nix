@@ -59,7 +59,7 @@
           description = ''
             br ([beads_rust](https://github.com/Dicklesworthstone/beads_rust)), built with the MCP server: on the PATH, and
             `br serve` as the MCP server `beads` on the graph of `repository`, which `br` works on from any directory.
-            Unfree: allow it with `nixpkgs.config.allowUnfreePredicate`.
+            Unfree: allow it with `nixpkgs.config.allowUnfreePackages`.
           '';
           type = lib.types.nullOr lib.types.package;
           default = null;

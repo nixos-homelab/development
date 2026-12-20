@@ -91,7 +91,7 @@
             workloads = features ++ [
               inputs.homelab-storage.nixosModules.postgresql
               {
-                nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "claude-code";
+                nixpkgs.config.allowUnfreePackages = [ "claude-code" ];
                 homelab = {
                   paseo = {
                     # Every part of the module
