@@ -23,33 +23,31 @@
     in
     {
       config = lib.mkIf (cfg.enable && config.homelab.alloy.present) {
-        homelab.grafana.alerting.groups.paseo.rules =
-          lib.optionalAttrs (config.homelab.alloy.logs.enable && config.homelab.loki.present)
-            {
-              # The control connection retries at most every 30 s, each failure logged, and logs each success: failures and no
-              # success in 10 minutes. A relay restart reconnects within seconds
-              off-relay = rule {
-                title = "Paseo daemon off the relay";
-                query = "${count "|= `relay_control_disconnected`"} unless ${count "|= `relay_control_connected`"}";
-                for = "5m";
-                severity = "warning";
-                summary = "The Paseo daemon lost the relay connection {{ $values.B.Value }} times in 10 minutes without getting it back: no client reaches it";
-              };
-              worker-crashed = rule {
-                title = "Paseo daemon worker crashed";
-                query = count "|~ `^Worker (crashed|exited before successful readiness)`";
-                for = "0s";
-                severity = "warning";
-                summary = "The worker of the Paseo daemon crashed or failed to come up {{ $values.B.Value }} times in 10 minutes";
-              };
-              schedule-tick = rule {
-                title = "Paseo schedules failing";
-                query = count "|= `Failed to process schedule tick`";
-                for = "0s";
-                severity = "warning";
-                summary = "The Paseo daemon failed to process the schedules {{ $values.B.Value }} times in 10 minutes: due schedules may not run";
-              };
-            };
+        homelab.grafana.alerting.groups.paseo.rules = lib.optionalAttrs config.homelab.loki.grafana.enable {
+          # The control connection retries at most every 30 s, each failure logged, and logs each success: failures and no
+          # success in 10 minutes. A relay restart reconnects within seconds
+          off-relay = rule {
+            title = "Paseo daemon off the relay";
+            query = "${count "|= `relay_control_disconnected`"} unless ${count "|= `relay_control_connected`"}";
+            for = "5m";
+            severity = "warning";
+            summary = "The Paseo daemon lost the relay connection {{ $values.B.Value }} times in 10 minutes without getting it back: no client reaches it";
+          };
+          worker-crashed = rule {
+            title = "Paseo daemon worker crashed";
+            query = count "|~ `^Worker (crashed|exited before successful readiness)`";
+            for = "0s";
+            severity = "warning";
+            summary = "The worker of the Paseo daemon crashed or failed to come up {{ $values.B.Value }} times in 10 minutes";
+          };
+          schedule-tick = rule {
+            title = "Paseo schedules failing";
+            query = count "|= `Failed to process schedule tick`";
+            for = "0s";
+            severity = "warning";
+            summary = "The Paseo daemon failed to process the schedules {{ $values.B.Value }} times in 10 minutes: due schedules may not run";
+          };
+        };
       };
     };
 }
