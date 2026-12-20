@@ -168,14 +168,17 @@
               deadnix --fail --no-lambda-pattern-names ${self}
               touch $out
             '';
-            # Each workload feature evaluates with k3s and the host modules of shared and of the README, and nothing else
+            # Each workload feature evaluates with k3s, the host module of shared and its own host file, and nothing else
             checks.alone = inputs.homelab-shared.lib.checks.alone {
               inherit pkgs;
               inputs = inputs // {
                 homelab-development = self;
               };
               features = lib.getAttrs [ "forgejo" "paseo" "paseo-relay" "paseo-web" ] self.nixosModules;
-              host = ./nix/host.nix;
+              hosts = {
+                forgejo = ./nix/hosts/forgejo.nix;
+                paseo = ./nix/hosts/paseo.nix;
+              };
               readme = ./README.md;
             };
             checks.manifests = inputs.homelab-shared.lib.checks.manifests {

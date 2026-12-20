@@ -26,13 +26,29 @@ For the full list of module options, see [the documentation](https://nixos-homel
 ```
 
 A host sets what [the setup of homelab-shared](https://github.com/nixos-homelab/shared#setup)
-names, and here:
+names.
+
+A host that runs forgejo adds the PostgreSQL of `homelab-storage`, which
+**forgejo** asserts is present:
 
 ```nix
 { inputs, ... }:
 {
   imports = [
+    inputs.homelab-development.nixosModules.forgejo
     inputs.homelab-storage.nixosModules.postgresql
+  ];
+}
+```
+
+A host that runs paseo adds the relay and the Gateway in front of it, and
+permits the unfree package its agents run:
+
+```nix
+{ inputs, ... }:
+{
+  imports = [
+    inputs.homelab-development.nixosModules.paseo
     inputs.homelab-development.nixosModules.paseo-relay
     inputs.homelab-development.nixosModules.paseo-web
   ];
@@ -40,11 +56,8 @@ names, and here:
 }
 ```
 
-- `postgresql` of `homelab-storage`: the database of **forgejo**, which asserts
-  that it is present.
-- `paseo-relay` and `paseo-web`: the relay and the Gateway in front of it,
-  the address **paseo** puts in its pairing links. Without them, set
-  `homelab.paseo.relay.publicEndpoint`.
+- `paseo-relay` and `paseo-web`: the address **paseo** puts in its
+  pairing links. Without them, set `homelab.paseo.relay.publicEndpoint`.
 - `nixpkgs.config.allowUnfreePackages`: `claude-code`, which **paseo**
   runs agents with, is unfree.
 
