@@ -168,6 +168,18 @@ Importing a module turns its workload on; `homelab.<name>.enable = false` turns 
     kubectl -n paseo rollout restart deployment/paseo
     ```
 
+  - `agents.codex`: the instructions as `developer_instructions` and the
+    servers as `mcp_servers` in the system config of Codex,
+    `/etc/codex/config.toml`, with the keys of `settings`. Codex signs in
+    once in the pod and keeps the login on the volume:
+
+    ```sh
+    kubectl -n paseo exec -it deploy/paseo -- codex login --device-auth
+    ```
+
+    The module writes this config as the source of Codex 0.171.0 reads
+    it. Nobody has run Codex with it yet.
+
   ```nix
   homelab.paseo = {
     agents.claude-code = {

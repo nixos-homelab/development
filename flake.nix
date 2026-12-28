@@ -134,6 +134,10 @@
                           enable = true;
                           managedSettings.permissions.allow = [ "Bash(hello)" ];
                         };
+                        codex = {
+                          enable = true;
+                          settings.analytics.enabled = false;
+                        };
                       };
                       instructions = "Hello";
                       mcpServers.hello.command = lib.getExe pkgs.hello;
@@ -270,12 +274,19 @@
               in
               pkgs.runCommand "paseo-agents"
                 {
-                  nativeBuildInputs = [ pkgs.jq ];
+                  nativeBuildInputs = [
+                    pkgs.jq
+                    pkgs.remarshal
+                  ];
                 }
                 ''
                   claude=${files "claude-code"}/etc/claude-code
                   jq -e '.permissions.allow == ["Bash(hello)"]' $claude/managed-settings.json
                   [[ $(<$claude/CLAUDE.md) == Hello ]]
+                  toml2json ${files "codex"}/etc/codex/config.toml | jq -e '
+                    .developer_instructions == "Hello"
+                    and .mcp_servers.hello == { command: "${lib.getExe pkgs.hello}" }
+                    and .analytics.enabled == false'
                   touch $out
                 '';
             packages = {
