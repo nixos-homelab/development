@@ -42,7 +42,7 @@ A host that runs forgejo adds the PostgreSQL of `homelab-storage`, which
 ```
 
 A host that runs paseo adds the relay and the Gateway in front of it, and
-permits the unfree package its agents run:
+permits the unfree package of `agents.claude-code`:
 
 ```nix
 { inputs, ... }:
@@ -58,8 +58,8 @@ permits the unfree package its agents run:
 
 - `paseo-relay` and `paseo-web`: the address **paseo** puts in its
   pairing links. Without them, set `homelab.paseo.relay.publicEndpoint`.
-- `nixpkgs.config.allowUnfreePackages`: `claude-code`, which **paseo**
-  runs agents with, is unfree.
+- `nixpkgs.config.allowUnfreePackages`: `claude-code`, the CLI of
+  `homelab.paseo.agents.claude-code`, is unfree.
 
 Importing a module turns its workload on; `homelab.<name>.enable = false` turns it off.
 
@@ -105,8 +105,8 @@ Importing a module turns its workload on; `homelab.<name>.enable = false` turns 
   outside, clients reach it through the Gateway of `paseo-web` when that
   module is enabled too.
 - **paseo**: a headless [Paseo](https://paseo.sh) daemon for scheduled
-  Claude Code agents, with the `claude` CLI in its image and its home
-  directory (`~/.paseo`, `~/.claude`) on a volume of 5Gi. It has no
+  agents, with the agent CLIs of `agents` in its image and its home
+  directory (`~/.paseo` and the state of the agents) on a volume of 5Gi. It has no
   ingress: clients reach it only through a Paseo relay, by default the
   Service `paseo-relay` in the namespace `paseo-relay` (the environment
   variable `PASEO_RELAY_ENDPOINT`). The pairing links carry
@@ -116,7 +116,7 @@ Importing a module turns its workload on; `homelab.<name>.enable = false` turns 
   (`PASEO_RELAY_PUBLIC_USE_TLS` follows `relay.useTls` then). They open
   the web app of `paseo-web` when that module is enabled
   (`PASEO_APP_BASE_URL`), else `https://app.paseo.sh`. Its pods may reach
-  the relay and the internet, for the Anthropic API. Clients show the
+  the relay and the internet, for the APIs of the models. Clients show the
   daemon under the hostname of its pod, `paseo` by default, which stays
   the same across rollouts. These are set on the instance:
 
@@ -145,16 +145,38 @@ Importing a module turns its workload on; `homelab.<name>.enable = false` turns 
   ```
 
   `setup-secrets` generates the daemon password into the Secret
-  `paseo-secrets` (`PASSWORD`). The Claude token is typed in: create one
-  with `claude setup-token`, then edit `PASEO_CLAUDE_CODE_OAUTH_TOKEN` in
-  `sudo setup-secrets` (it writes the Secret `paseo-claude` and restarts
-  the daemon), or create the Secret yourself:
+  `paseo-secrets` (`PASSWORD`).
 
-  ```sh
-  read -rsp 'Token: ' token
-  printf %s "$token" | kubectl -n paseo create secret generic paseo-claude \
-    --from-file=CLAUDE_CODE_OAUTH_TOKEN=/dev/stdin
-  kubectl -n paseo rollout restart deployment/paseo
+  `agents` puts the agent CLIs the daemon runs into the image, each off
+  until enabled. `instructions` is text for every agent, and
+  `mcpServers` are the MCP servers of every agent, each a `command` with
+  `args` and `env`. Each CLI gets them where it reads them:
+
+  - `agents.claude-code`: the instructions in the managed memory of
+    Claude Code, `/etc/claude-code/CLAUDE.md`, and the servers in `mcpServers` of
+    `~/.claude.json` at each start, replacing servers of the same name.
+    `managedSettings` goes to `/etc/claude-code/managed-settings.json`.
+    The token is typed in: create one with `claude setup-token`, then
+    edit `PASEO_CLAUDE_CODE_OAUTH_TOKEN` in `sudo setup-secrets` (it
+    writes the Secret `paseo-claude` and restarts the daemon), or create
+    the Secret yourself:
+
+    ```sh
+    read -rsp 'Token: ' token
+    printf %s "$token" | kubectl -n paseo create secret generic paseo-claude \
+      --from-file=CLAUDE_CODE_OAUTH_TOKEN=/dev/stdin
+    kubectl -n paseo rollout restart deployment/paseo
+    ```
+
+  ```nix
+  homelab.paseo = {
+    agents.claude-code = {
+      enable = true;
+      managedSettings.permissions.allow = [ "Bash(git status)" ];
+    };
+    instructions = "Commit with git in ~/Workspace.";
+    mcpServers.nixos.command = lib.getExe pkgs.mcp-nixos;
+  };
   ```
 
   `environmentSecrets` hands other secrets of `setup-secrets` to the
@@ -171,13 +193,12 @@ Importing a module turns its workload on; `homelab.<name>.enable = false` turns 
   the daemon and its agents reach apps in the cluster besides the relay,
   by the names of their egress policies, such as `[ "ghostfolio" ]` for
   the Ghostfolio API at `http://ghostfolio.ghostfolio:3333`. The image has
-  Paseo, Claude Code and the usual command line tools (bash, coreutils,
+  Paseo, the enabled agent CLIs and the usual command line tools (bash, coreutils,
   findutils, grep, sed, awk, curl, jq, ripgrep, git, gh and more, listed
   at `extraPackages`);
-  `extraPackages` adds tools the agents call, such as `[ pkgs.python3 ]`.
-  `mcpServers` goes into `mcpServers` of `~/.claude.json` at each start,
-  replacing servers of the same name, and `homeFiles` links files into
-  the home directory, such as `.claude/CLAUDE.md`.
+  `extraPackages` adds tools the agents call, such as `[ pkgs.python3 ]`,
+  and `homeFiles` links files into the home directory, such as the
+  configuration of a tool.
 
   `repositories` are GitHub repositories the agents work in, checked out
   under `~/Workspace` on the volume. Before the daemon starts, a container
@@ -246,8 +267,7 @@ Importing a module turns its workload on; `homelab.<name>.enable = false` turns 
   and every 5 minutes.
 
   Pair a client with the link `kubectl -n paseo exec deploy/paseo --
-  paseo daemon pair` prints. `claude-code` is unfree: allow it in
-  `nixpkgs.config.allowUnfreePackages`.
+  paseo daemon pair` prints.
 - **paseo-web**: the Paseo web app, for browsers, at `paseo.<domain>`
   (`hostname`) behind a Gateway with a cert-manager certificate. It is the
   browser build of the same Paseo as the `paseo` module, served by

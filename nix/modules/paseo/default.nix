@@ -26,11 +26,6 @@ in
         echo 'paseo:x:${toString runAsGroup}:' >$out/etc/group
       '';
       settingsFile = (pkgs.formats.json { }).generate "paseo-settings.json" cfg.settings;
-      mcpServersFile = (pkgs.formats.json { }).generate "paseo-mcp-servers.json" cfg.mcpServers;
-      # Where Claude Code reads the settings of the administrator on Linux
-      claudeSettings = pkgs.writeTextDir "etc/claude-code/managed-settings.json" (
-        builtins.toJSON cfg.claudeSettings
-      );
       # The usual command line tools, for the agents and the scripts of this module
       tools = with pkgs; [
         bashInteractive
@@ -71,19 +66,7 @@ in
             ${pkgs.coreutils}/bin/ln -sfn ${source} "$HOME"/${lib.escapeShellArg name}
           '') cfg.homeFiles
         )}
-        ${lib.optionalString (cfg.mcpServers != { }) ''
-          # The servers of the configuration replace those of the same name, the others stay. Claude Code rewrites the
-          # file while it runs, and none runs yet
-          claude_json="$HOME/.claude.json"
-          if [ -e "$claude_json" ]; then
-            ${lib.getExe pkgs.jq} --slurpfile servers ${mcpServersFile} '.mcpServers = (.mcpServers // { }) + $servers[0]' \
-              "$claude_json" >"$claude_json.tmp"
-          else
-            ${lib.getExe pkgs.jq} '{ mcpServers: . }' ${mcpServersFile} >"$claude_json.tmp"
-          fi
-          ${pkgs.coreutils}/bin/chmod 600 "$claude_json.tmp"
-          ${pkgs.coreutils}/bin/mv "$claude_json.tmp" "$claude_json"
-        ''}
+        ${cfg.startCommands}
         ${lib.optionalString (cfg.settings != { }) ''
           config="$PASEO_HOME/config.json"
           umask 077
@@ -121,10 +104,8 @@ in
       web = config.homelab.paseo-web or { };
       gatewayRelay = web.enable or false && relay.enable or false;
       passwordSecret = "paseo-secrets";
-      # A Secret of its own: setup-secrets applies each destination as the whole Secret, so a second destination writing
-      # another field into paseo-secrets would remove the password
-      claudeSecret = "paseo-claude";
-      # And one for the environmentSecrets, for the same reason
+      # A Secret of its own for the environmentSecrets: setup-secrets applies each destination as the whole Secret, so a
+      # second destination writing another field into paseo-secrets would remove the password
       envSecret = "paseo-env";
       # No port reaches the daemon from outside the pod, so the probes connect from inside it
       listening.exec.command = [
@@ -143,7 +124,7 @@ in
         inputs.setup-secrets.nixosModules.default
       ];
       options.homelab.paseo = {
-        enable = lib.mkEnableOption "a headless Paseo daemon for scheduled Claude Code agents" // {
+        enable = lib.mkEnableOption "a headless Paseo daemon for scheduled agents" // {
           default = true;
         };
         debug = lib.mkEnableOption "debug mode";
@@ -153,58 +134,27 @@ in
           default = paseo;
           defaultText = lib.literalMD "Paseo, built from the `paseo` flake input";
         };
-        claudePackage = lib.mkPackageOption pkgs "claude-code" {
-          extraDescription = "The `claude` CLI the daemon launches Claude agents with. Unfree: allow it with `nixpkgs.config.allowUnfreePackages`.";
-        };
         extraPackages = lib.mkOption {
           description = ''
             More packages on the PATH of the daemon and its agents: tools the agents of schedules call. The image has
-            Paseo, Claude Code and the usual command line tools already: bash, coreutils, findutils, diffutils, grep, sed,
-            awk, tar, gzip, xz, zstd, unzip, less, file, which, procps, util-linux, patch, ripgrep, fd, tree, curl, jq,
-            git, gh and inotify-tools.
+            Paseo, the CLIs of the enabled `agents` and the usual command line tools already: bash, coreutils, findutils,
+            diffutils, grep, sed, awk, tar, gzip, xz, zstd, unzip, less, file, which, procps, util-linux, patch, ripgrep,
+            fd, tree, curl, jq, git, gh and inotify-tools.
           '';
           type = lib.types.listOf lib.types.package;
           default = [ ];
           example = lib.literalExpression "[ pkgs.python3 ]";
         };
-        mcpServers = lib.mkOption {
-          description = ''
-            MCP servers of Claude Code in the pod, by name, in the form of `mcpServers` in `~/.claude.json`: they go there
-            at each start, replacing servers of the same name, so the servers added with `claude mcp add` stay. Paseo
-            adds its own tools to each agent itself.
-          '';
-          type = lib.types.attrsOf (pkgs.formats.json { }).type;
-          default = { };
-          example = lib.literalExpression ''
-            {
-              nixos.command = lib.getExe pkgs.mcp-nixos;
-            }
-          '';
-        };
-        claudeSettings = lib.mkOption {
-          description = ''
-            Managed settings of Claude Code in the pod, `/etc/claude-code/managed-settings.json` in the image: hooks,
-            permissions and the like for every agent, which Claude Code ranks above the settings of the user and of
-            projects. The keys are those of [the settings of Claude Code](https://code.claude.com/docs/en/settings).
-          '';
-          type = (pkgs.formats.json { }).type;
-          default = { };
-          example = lib.literalExpression ''
-            {
-              permissions.allow = [ "Bash(git status)" ];
-            }
-          '';
-        };
         homeFiles = lib.mkOption {
           description = ''
             Files linked into the home directory at each start, by path relative to it: configuration of the tools of the
-            agents, such as `.claude/CLAUDE.md` for Claude Code. The link replaces a file at that path.
+            agents. The link replaces a file at that path.
           '';
           type = lib.types.attrsOf lib.types.path;
           default = { };
           example = lib.literalExpression ''
             {
-              ".claude/CLAUDE.md" = pkgs.writeText "CLAUDE.md" "Commit with git in ~/Workspace.";
+              ".config/git/ignore" = pkgs.writeText "ignore" "result\n";
             }
           '';
         };
@@ -218,6 +168,12 @@ in
           type = lib.types.listOf lib.types.package;
           internal = true;
           default = [ ];
+        };
+        startCommands = lib.mkOption {
+          description = "Shell commands run before the daemon starts, in its container. The modules of the daemon add to it.";
+          type = lib.types.lines;
+          internal = true;
+          default = "";
         };
         imageEnvironment = lib.mkOption {
           description = "Environment variables of the image, so of every container that runs it. The modules of the daemon add to it.";
@@ -294,12 +250,10 @@ in
             pkgs.dockerTools.usrBinEnv
             pkgs.cacert
             cfg.package
-            cfg.claudePackage
             passwd
             start
           ]
           ++ tools
-          ++ lib.optional (cfg.claudeSettings != { }) claudeSettings
           ++ cfg.extraPackages
           ++ lib.optionals cfg.debug ccfg.debugTools;
           imageEnvironment = {
@@ -320,28 +274,12 @@ in
             field = "PASSWORD";
             generate = "head -c 1024 /dev/urandom | tr -dc A-Za-z0-9 | head -c 64";
           };
-          sources.PASEO_CLAUDE_CODE_OAUTH_TOKEN = hllib.setup-secrets.kubeSecretSource pkgs {
-            description = "Claude Code token of the Paseo daemon (`claude setup-token`)";
-            namespace = "paseo";
-            name = claudeSecret;
-            field = "CLAUDE_CODE_OAUTH_TOKEN";
-            # Typed in on a real machine
-            test = "echo test-claude-token";
-          };
           destinations = [
             (hllib.setup-secrets.kubeSecretDestination pkgs {
               logPrefix = "Paseo (PASSWORD)";
               namespace = "paseo";
               name = passwordSecret;
               data.PASSWORD = "PASEO_PASSWORD";
-            })
-            (hllib.setup-secrets.kubeSecretDestination pkgs {
-              logPrefix = "Paseo (CLAUDE_CODE_OAUTH_TOKEN)";
-              namespace = "paseo";
-              name = claudeSecret;
-              data.CLAUDE_CODE_OAUTH_TOKEN = "PASEO_CLAUDE_CODE_OAUTH_TOKEN";
-              # The pod starts without the token and reads it only at start
-              restart = [ "deployment/paseo" ];
             })
           ]
           ++ lib.optional (cfg.environmentSecrets != { }) (
@@ -358,7 +296,7 @@ in
         homelab.kubernetes.submodules.instances.paseo = {
           submodule = "workload";
           args = {
-            # The relay, and the Anthropic API for the agents
+            # The relay, and for the agents the APIs of their models, GitHub and the binary caches
             allowEgress = [
               "paseo-relay"
               "internet"
@@ -379,11 +317,6 @@ in
                   PASEO_PASSWORD.valueFrom.secretKeyRef = {
                     name = passwordSecret;
                     key = "PASSWORD";
-                  };
-                  CLAUDE_CODE_OAUTH_TOKEN.valueFrom.secretKeyRef = {
-                    name = claudeSecret;
-                    key = "CLAUDE_CODE_OAUTH_TOKEN";
-                    optional = true;
                   };
                   PASEO_RELAY_ENABLED.value = "true";
                   PASEO_RELAY_ENDPOINT.value = lib.mkDefault "paseo-relay.paseo-relay:4000";
