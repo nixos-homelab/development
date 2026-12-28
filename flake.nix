@@ -129,9 +129,19 @@
                       };
                       nix.enable = true;
                       kubernetes.clusterRoles = [ "view" ];
+                      agents = {
+                        claude-code = {
+                          enable = true;
+                          managedSettings.permissions.allow = [ "Bash(hello)" ];
+                        };
+                        codex = {
+                          enable = true;
+                          settings.analytics.enabled = false;
+                        };
+                      };
+                      instructions = "Hello";
                       mcpServers.hello.command = lib.getExe pkgs.hello;
-                      claudeSettings.permissions.allow = [ "Bash(hello)" ];
-                      homeFiles.".claude/CLAUDE.md" = pkgs.writeText "CLAUDE.md" "Hello";
+                      homeFiles.".config/hello" = pkgs.writeText "hello" "Hello";
                       beads = {
                         # Stand-ins: br is unfree
                         package = pkgs.hello;
@@ -253,6 +263,32 @@
                 }
               ];
             };
+            # The files the agent CLIs read, as the test configuration renders them
+            checks.paseo-agents =
+              let
+                files =
+                  name:
+                  lib.findFirst (
+                    p: p.name or "" == "paseo-${name}-files"
+                  ) (throw "No files of ${name} in the image") withGrafana.homelab.paseo.imageContents;
+              in
+              pkgs.runCommand "paseo-agents"
+                {
+                  nativeBuildInputs = [
+                    pkgs.jq
+                    pkgs.remarshal
+                  ];
+                }
+                ''
+                  claude=${files "claude-code"}/etc/claude-code
+                  jq -e '.permissions.allow == ["Bash(hello)"]' $claude/managed-settings.json
+                  [[ $(<$claude/CLAUDE.md) == Hello ]]
+                  toml2json ${files "codex"}/etc/codex/config.toml | jq -e '
+                    .developer_instructions == "Hello"
+                    and .mcp_servers.hello == { command: "${lib.getExe pkgs.hello}" }
+                    and .analytics.enabled == false'
+                  touch $out
+                '';
             packages = {
               options-docs = inputs.docs.lib.docs.options {
                 inherit pkgs;
