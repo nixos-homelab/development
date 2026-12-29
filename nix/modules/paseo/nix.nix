@@ -176,7 +176,9 @@
               initContainers.nix-seed = {
                 inherit (cfg) image;
                 imagePullPolicy = "Never";
-                command = [ (lib.getExe seed) ];
+                # imageSetupContents carries the script. Keeping its context here builds
+                # every package in the image just to render the manifest.
+                command = [ (builtins.unsafeDiscardStringContext (lib.getExe seed)) ];
                 securityContext = lockedDown;
                 volumeMounts = {
                   "${seedRoot}/nix".name = "nix";
